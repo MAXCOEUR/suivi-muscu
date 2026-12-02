@@ -36,6 +36,12 @@ export / import pour sauvegarder.
   partager vers Drive, e-mail…), import en mode « remplacer » ou « ajouter »,
   export CSV (une ligne par série) et **import d'une note Google Keep**
   (« Low row 35+2.5 x10 x4 », « Dips 0x 6-6-5-4 rep »…).
+- **Garmin (.FIT)** : chaque séance s'exporte en activité « Musculation »
+  (séries avec exercice Garmin, reps, charge, heure et durée, repos) à
+  importer dans Garmin Connect sur le web (*Importer des données*) ; les
+  séances types s'exportent en entraînement .FIT à copier dans
+  `GARMIN/NewFiles` sur la montre. L'exercice Garmin est deviné depuis le nom
+  (modifiable dans la fiche de l'exercice).
 - Thème sombre par défaut (clair / auto au choix).
 
 ## Captures

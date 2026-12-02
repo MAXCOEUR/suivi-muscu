@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../data/models.dart';
+import '../fit/garmin_export.dart';
 import '../format.dart';
 import '../logic/stats.dart';
 import '../scope.dart';
+import '../services/export_file.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'keep_import_screen.dart';
@@ -366,6 +368,26 @@ class _TemplateTile extends StatelessWidget {
                   context,
                   MaterialPageRoute(builder: (_) => TemplateScreen(template: template)),
                 );
+              case 'garmin':
+                final byId = state.exerciseById;
+                await exportFiles(
+                  context,
+                  files: [
+                    (
+                      fitFileName('entrainement', null, template.name),
+                      buildWorkoutFit(template, byId, lastWeight: (id) {
+                        final last = state.lastFor(id);
+                        if (last == null) return null;
+                        return last.entry.doneSets
+                            .map((s) => s.weight)
+                            .reduce((a, b) => a > b ? a : b);
+                      }),
+                    ),
+                  ],
+                  mime: 'application/vnd.ant.fit',
+                  subject: 'Entraînement ${template.name} (.fit)',
+                  help: garminWorkoutHelp,
+                );
               case 'up':
               case 'down':
                 final list = [...state.templates];
@@ -379,6 +401,7 @@ class _TemplateTile extends StatelessWidget {
           itemBuilder: (_) => [
             const PopupMenuItem(value: 'start', child: Text('Démarrer')),
             const PopupMenuItem(value: 'edit', child: Text('Modifier')),
+            const PopupMenuItem(value: 'garmin', child: Text('Envoyer à la montre (.fit)')),
             if (index > 0) const PopupMenuItem(value: 'up', child: Text('Monter')),
             if (index < state.templates.length - 1)
               const PopupMenuItem(value: 'down', child: Text('Descendre')),

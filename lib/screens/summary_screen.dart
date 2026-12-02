@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../fit/garmin_export.dart';
 import '../format.dart';
 import '../logic/stats.dart';
 import '../scope.dart';
+import '../services/export_file.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'workout_screen.dart';
@@ -54,6 +56,17 @@ class SummaryScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(justFinished ? 'Bilan' : 'Séance'),
         actions: [
+          IconButton(
+            tooltip: 'Envoyer vers Garmin (.fit)',
+            icon: const Icon(Icons.watch_outlined),
+            onPressed: () => exportFiles(
+              context,
+              files: [(fitFileName('muscu', w.start, w.name), buildActivityFit(w, byId))],
+              mime: 'application/vnd.ant.fit',
+              subject: 'Séance ${w.name} (.fit)',
+              help: garminActivityHelp,
+            ),
+          ),
           IconButton(
             tooltip: 'Modifier',
             icon: const Icon(Icons.edit_outlined),
@@ -159,6 +172,18 @@ class SummaryScreen extends StatelessWidget {
           ],
           if (justFinished) ...[
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () => exportFiles(
+                context,
+                files: [(fitFileName('muscu', w.start, w.name), buildActivityFit(w, byId))],
+                mime: 'application/vnd.ant.fit',
+                subject: 'Séance ${w.name} (.fit)',
+                help: garminActivityHelp,
+              ),
+              icon: const Icon(Icons.watch_outlined),
+              label: const Text('Envoyer vers Garmin (.fit)'),
+            ),
+            const SizedBox(height: 8),
             FilledButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Retour à l’accueil'),

@@ -6,7 +6,10 @@ import 'package:suivi_muscu/app_state.dart';
 import 'package:suivi_muscu/data/backup.dart';
 import 'package:suivi_muscu/data/repository.dart';
 import 'package:suivi_muscu/logic/keep_parser.dart';
+import 'package:suivi_muscu/data/models.dart';
 import 'package:suivi_muscu/services/settings.dart';
+
+import 'v1_schema.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -76,5 +79,34 @@ void main() {
     expect(csv.split('\n').first, startsWith('date;heure;seance'));
     expect(csv, contains('Dips'));
     expect(() => Backup.decode('{"app":"autre"}'), throwsFormatException);
+  });
+
+  test('migration de la base v1 → v2 (heure des séries, catégorie Garmin)', () async {
+    final path = '${Directory.systemTemp.createTempSync('mig').path}/v1.db';
+    final old = await databaseFactoryFfi.openDatabase(path,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (db, _) async {
+            for (final q in v1Schema) {
+              await db.execute(q);
+            }
+            await db.insert('exercise', {'name': 'Dips'});
+          },
+        ));
+    await old.close();
+    final repo = await Repository.open(factory: databaseFactoryFfi, path: path);
+    var data = await repo.loadAll();
+    expect(data.exercises.single.name, 'Dips');
+    final at = DateTime(2026, 12, 2, 18, 30);
+    await repo.saveExercise(data.exercises.single.copyWith(garminCategory: 30));
+    await repo.saveWorkout(Workout(name: 'Test', start: at, end: at, exercises: [
+      WorkoutExercise(exerciseId: data.exercises.single.id!, sets: [
+        SetEntry(weight: 0, reps: 6, done: true, doneAt: at),
+      ]),
+    ]));
+    data = await repo.loadAll();
+    expect(data.exercises.single.garminCategory, 30);
+    expect(data.workouts.single.exercises.single.sets.single.doneAt, at);
+    await repo.close();
   });
 }

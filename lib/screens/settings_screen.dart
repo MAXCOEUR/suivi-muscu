@@ -3,11 +3,12 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../data/backup.dart';
+import '../fit/garmin_export.dart';
 import '../format.dart';
 import '../scope.dart';
+import '../services/export_file.dart';
 import '../widgets/common.dart';
 import 'exercise_form_screen.dart';
 import 'keep_import_screen.dart';
@@ -27,51 +28,60 @@ class SettingsScreen extends StatelessWidget {
     // BOM pour qu'Excel lise bien les accents du CSV.
     final bytes = Uint8List.fromList(
         csv ? [0xEF, 0xBB, 0xBF, ...utf8.encode(content)] : utf8.encode(content));
-    final name = 'suivi-muscu-${_stamp()}.${csv ? 'csv' : 'json'}';
-    final mime = csv ? 'text/csv' : 'application/json';
-    final how = await showModalBottomSheet<String>(
+    await exportFiles(
+      context,
+      files: [('suivi-muscu-${_stamp()}.${csv ? 'csv' : 'json'}', bytes)],
+      mime: csv ? 'text/csv' : 'application/json',
+      subject: 'Sauvegarde Suivi Muscu',
+    );
+  }
+
+  Future<void> _exportGarmin(BuildContext context) async {
+    final state = AppScope.read(context);
+    if (state.workouts.isEmpty) {
+      toast(context, 'Aucune séance à exporter');
+      return;
+    }
+    final choice = await showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              leading: const Icon(Icons.save_alt),
-              title: const Text('Enregistrer dans un fichier'),
-              subtitle: Text(name),
-              onTap: () => Navigator.pop(ctx, 'save'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.share),
-              title: const Text('Partager'),
-              subtitle: const Text('Drive, e-mail, messagerie…'),
-              onTap: () => Navigator.pop(ctx, 'share'),
-            ),
+            for (final (label, days) in [
+              ('7 derniers jours', 7),
+              ('30 derniers jours', 30),
+              ('Toutes les séances', 0),
+            ])
+              ListTile(
+                title: Text(label),
+                onTap: () => Navigator.pop(ctx, days),
+              ),
           ],
         ),
       ),
     );
-    if (how == null || !context.mounted) return;
-    try {
-      if (how == 'save') {
-        final uri = await FilePicker.saveFile(
-          fileName: name,
-          bytes: bytes,
-          mimeType: mime,
-          dialogTitle: 'Enregistrer la sauvegarde',
-        );
-        if (uri != null && context.mounted) toast(context, 'Sauvegarde enregistrée');
-      } else {
-        await SharePlus.instance.share(ShareParams(
-          files: [XFile.fromData(bytes, name: name, mimeType: mime)],
-          fileNameOverrides: [name],
-          subject: 'Sauvegarde Suivi Muscu',
-        ));
-      }
-    } catch (e) {
-      if (context.mounted) toast(context, 'Export impossible : $e');
+    if (choice == null || !context.mounted) return;
+    final since = DateTime.now().subtract(Duration(days: choice));
+    final list = state.workouts
+        .where((w) => choice == 0 || w.start.isAfter(since))
+        .toList();
+    if (list.isEmpty) {
+      toast(context, 'Aucune séance sur cette période');
+      return;
     }
+    final byId = state.exerciseById;
+    await exportFiles(
+      context,
+      files: [
+        for (final w in list)
+          (fitFileName('muscu', w.start, w.name), buildActivityFit(w, byId)),
+      ],
+      mime: 'application/vnd.ant.fit',
+      subject: 'Séances de musculation (.fit)',
+      help: garminActivityHelp,
+    );
   }
 
   Future<void> _import(BuildContext context) async {
@@ -206,6 +216,12 @@ class SettingsScreen extends StatelessWidget {
                   title: const Text('Exporter en CSV'),
                   subtitle: const Text('Une ligne par série, pour un tableur'),
                   onTap: () => _export(context, csv: true),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.watch_outlined),
+                  title: const Text('Exporter pour Garmin Connect'),
+                  subtitle: const Text('Séances en fichiers .fit (activité musculation)'),
+                  onTap: () => _exportGarmin(context),
                 ),
                 ListTile(
                   leading: const Icon(Icons.sticky_note_2_outlined),

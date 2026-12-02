@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../fit/garmin_export.dart';
 import '../format.dart';
 import '../logic/keep_parser.dart';
 import '../scope.dart';
@@ -23,6 +24,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   late LoadType _load;
   late double _increment;
   late int _rest;
+  int? _garmin;
   bool _init = false;
 
   @override
@@ -48,6 +50,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
             : guessLoadType(widget.initialName, 1));
     _increment = e?.increment ?? s.defaultIncrement;
     _rest = e?.restSeconds ?? s.defaultRestSeconds;
+    _garmin = e?.garminCategory;
   }
 
   @override
@@ -78,6 +81,8 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
         increment: _increment,
         restSeconds: _rest,
         note: _note.text.trim(),
+        garminCategory: _garmin,
+        clearGarminCategory: _garmin == null,
       ),
     );
     if (mounted) Navigator.pop(context, saved);
@@ -192,6 +197,55 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                     if (v != null) setState(() => _rest = v);
                   },
                 ),
+                Builder(builder: (context) {
+                  final auto = guessGarminExercise(Exercise(
+                    name: _name.text.trim(),
+                    muscle: _muscle,
+                  )).category;
+                  return ListTile(
+                    leading: const Icon(Icons.watch_outlined),
+                    title: const Text('Exercice Garmin'),
+                    subtitle: Text(_garmin == null
+                        ? 'Auto : ${garminCategories[auto] ?? 'Inconnu'}'
+                        : garminCategories[_garmin] ?? '?'),
+                    onTap: () async {
+                      final v = await showModalBottomSheet<int>(
+                        context: context,
+                        showDragHandle: true,
+                        isScrollControlled: true,
+                        builder: (ctx) => SafeArea(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                                maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+                            child: ListView(
+                              shrinkWrap: true,
+                              children: [
+                                ListTile(
+                                  leading: Icon(_garmin == null
+                                      ? Icons.radio_button_checked
+                                      : Icons.radio_button_off),
+                                  title: Text(
+                                      'Automatique (${garminCategories[auto] ?? 'Inconnu'})'),
+                                  onTap: () => Navigator.pop(ctx, -1),
+                                ),
+                                for (final e in (garminCategories.entries.toList()
+                                  ..sort((a, b) => a.value.compareTo(b.value))))
+                                  ListTile(
+                                    leading: Icon(_garmin == e.key
+                                        ? Icons.radio_button_checked
+                                        : Icons.radio_button_off),
+                                    title: Text(e.value),
+                                    onTap: () => Navigator.pop(ctx, e.key),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                      if (v != null) setState(() => _garmin = v < 0 ? null : v);
+                    },
+                  );
+                }),
               ],
             ),
           ),

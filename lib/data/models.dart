@@ -44,6 +44,9 @@ class Exercise {
   final String note;
   final bool archived;
 
+  /// Catégorie d'exercice Garmin (FIT) choisie à la main ; null = automatique.
+  final int? garminCategory;
+
   const Exercise({
     this.id,
     required this.name,
@@ -53,6 +56,7 @@ class Exercise {
     this.restSeconds = 90,
     this.note = '',
     this.archived = false,
+    this.garminCategory,
   });
 
   bool get isBodyweight => loadType == LoadType.bodyweight;
@@ -66,6 +70,8 @@ class Exercise {
     int? restSeconds,
     String? note,
     bool? archived,
+    int? garminCategory,
+    bool clearGarminCategory = false,
   }) =>
       Exercise(
         id: id ?? this.id,
@@ -76,6 +82,9 @@ class Exercise {
         restSeconds: restSeconds ?? this.restSeconds,
         note: note ?? this.note,
         archived: archived ?? this.archived,
+        garminCategory: clearGarminCategory
+            ? null
+            : (garminCategory ?? this.garminCategory),
       );
 
   Map<String, Object?> toMap() => {
@@ -87,6 +96,7 @@ class Exercise {
         'rest_seconds': restSeconds,
         'note': note,
         'archived': archived ? 1 : 0,
+        'garmin_category': garminCategory,
       };
 
   factory Exercise.fromMap(Map<String, Object?> m) => Exercise(
@@ -98,6 +108,7 @@ class Exercise {
         restSeconds: (m['rest_seconds'] as num?)?.toInt() ?? 90,
         note: (m['note'] as String?) ?? '',
         archived: (m['archived'] == 1 || m['archived'] == true),
+        garminCategory: (m['garmin_category'] as num?)?.toInt(),
       );
 }
 
@@ -186,21 +197,34 @@ class SetEntry {
   final bool done;
   final bool warmup;
 
+  /// Heure de validation de la série (pour l'export Garmin). Nulle pour les
+  /// séries saisies après coup.
+  final DateTime? doneAt;
+
   const SetEntry({
     this.weight = 0,
     this.reps = 0,
     this.done = false,
     this.warmup = false,
+    this.doneAt,
   });
 
   double get volume => weight * reps;
 
-  SetEntry copyWith({double? weight, int? reps, bool? done, bool? warmup}) =>
+  SetEntry copyWith({
+    double? weight,
+    int? reps,
+    bool? done,
+    bool? warmup,
+    DateTime? doneAt,
+    bool clearDoneAt = false,
+  }) =>
       SetEntry(
         weight: weight ?? this.weight,
         reps: reps ?? this.reps,
         done: done ?? this.done,
         warmup: warmup ?? this.warmup,
+        doneAt: clearDoneAt ? null : (doneAt ?? this.doneAt),
       );
 
   Map<String, Object?> toMap() => {
@@ -208,6 +232,7 @@ class SetEntry {
         'reps': reps,
         'done': done ? 1 : 0,
         'warmup': warmup ? 1 : 0,
+        'done_at': doneAt?.toIso8601String(),
       };
 
   factory SetEntry.fromMap(Map<String, Object?> m) => SetEntry(
@@ -215,6 +240,7 @@ class SetEntry {
         reps: (m['reps'] as num?)?.toInt() ?? 0,
         done: m['done'] == 1 || m['done'] == true,
         warmup: m['warmup'] == 1 || m['warmup'] == true,
+        doneAt: m['done_at'] == null ? null : DateTime.tryParse(m['done_at'] as String),
       );
 }
 

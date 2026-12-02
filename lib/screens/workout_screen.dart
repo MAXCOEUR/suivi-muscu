@@ -429,7 +429,11 @@ class ExerciseCard extends StatelessWidget {
                     sets: [...entry.sets]..removeAt(i))),
                 onToggle: () async {
                   final nowDone = !s.done;
-                  await _setSet(i, s.copyWith(done: nowDone));
+                  await _setSet(
+                      i,
+                      nowDone
+                          ? s.copyWith(done: true, doneAt: live ? DateTime.now() : null)
+                          : s.copyWith(done: false, clearDoneAt: true));
                   if (!context.mounted) return;
                   if (nowDone) {
                     HapticFeedback.mediumImpact();
@@ -446,7 +450,7 @@ class ExerciseCard extends StatelessWidget {
                   onPressed: () {
                     final base = entry.sets.isEmpty
                         ? SetEntry(reps: entry.targetReps > 0 ? entry.targetReps : 10)
-                        : entry.sets.last.copyWith(done: !live, warmup: false);
+                        : entry.sets.last.copyWith(warmup: false, clearDoneAt: true);
                     _setEntry(entry.copyWith(sets: [...entry.sets, base.copyWith(done: !live)]));
                   },
                   icon: const Icon(Icons.add, size: 18),

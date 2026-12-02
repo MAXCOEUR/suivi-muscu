@@ -24,7 +24,7 @@ class Repository {
   final Database db;
   Repository._(this.db);
 
-  static const _version = 1;
+  static const _version = 2;
 
   static Future<Repository> open({
     DatabaseFactory? factory,
@@ -38,6 +38,12 @@ class Repository {
         version: _version,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, _) => _create(db),
+        onUpgrade: (db, from, _) async {
+          if (from < 2) {
+            await db.execute('ALTER TABLE exercise ADD COLUMN garmin_category INTEGER');
+            await db.execute('ALTER TABLE workout_set ADD COLUMN done_at TEXT');
+          }
+        },
       ),
     );
     return Repository._(db);
@@ -54,7 +60,8 @@ class Repository {
         increment REAL NOT NULL DEFAULT 2.5,
         rest_seconds INTEGER NOT NULL DEFAULT 90,
         note TEXT NOT NULL DEFAULT '',
-        archived INTEGER NOT NULL DEFAULT 0
+        archived INTEGER NOT NULL DEFAULT 0,
+        garmin_category INTEGER
       )''');
     b.execute('''
       CREATE TABLE template (
@@ -98,7 +105,8 @@ class Repository {
         weight REAL NOT NULL DEFAULT 0,
         reps INTEGER NOT NULL DEFAULT 0,
         done INTEGER NOT NULL DEFAULT 0,
-        warmup INTEGER NOT NULL DEFAULT 0
+        warmup INTEGER NOT NULL DEFAULT 0,
+        done_at TEXT
       )''');
     b.execute('''
       CREATE TABLE body_weight (
@@ -343,5 +351,6 @@ extension on Exercise {
         restSeconds: restSeconds,
         note: note,
         archived: archived,
+        garminCategory: garminCategory,
       );
 }
