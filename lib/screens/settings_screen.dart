@@ -27,7 +27,8 @@ class SettingsScreen extends StatelessWidget {
     final content = csv ? state.exportCsv() : state.exportJson();
     // BOM pour qu'Excel lise bien les accents du CSV.
     final bytes = Uint8List.fromList(
-        csv ? [0xEF, 0xBB, 0xBF, ...utf8.encode(content)] : utf8.encode(content));
+      csv ? [0xEF, 0xBB, 0xBF, ...utf8.encode(content)] : utf8.encode(content),
+    );
     await exportFiles(
       context,
       files: [('suivi-muscu-${_stamp()}.${csv ? 'csv' : 'json'}', bytes)],
@@ -87,7 +88,9 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _import(BuildContext context) async {
     final state = AppScope.read(context);
     try {
-      final file = await FilePicker.pickFile(dialogTitle: 'Choisir une sauvegarde .json');
+      final file = await FilePicker.pickFile(
+        dialogTitle: 'Choisir une sauvegarde .json',
+      );
       if (file == null) return;
       final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
       final data = Backup.decode(text);
@@ -98,13 +101,22 @@ class SettingsScreen extends StatelessWidget {
         builder: (ctx) => AlertDialog(
           title: const Text('Importer la sauvegarde'),
           content: Text(
-              'Le fichier contient $nW séance${nW > 1 ? 's' : ''}, $nE exercice${nE > 1 ? 's' : ''} et ${data.templates.length} séance(s) type.\n\n'
-              '« Remplacer » efface les données actuelles.\n« Ajouter » les garde et ajoute celles du fichier.'),
+            'Le fichier contient $nW séance${nW > 1 ? 's' : ''}, $nE exercice${nE > 1 ? 's' : ''} et ${data.templates.length} séance(s) type.\n\n'
+            '« Remplacer » efface les données actuelles.\n« Ajouter » les garde et ajoute celles du fichier.',
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-            TextButton(onPressed: () => Navigator.pop(ctx, 'merge'), child: const Text('Ajouter')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Annuler'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'merge'),
+              child: const Text('Ajouter'),
+            ),
             FilledButton(
-                onPressed: () => Navigator.pop(ctx, 'replace'), child: const Text('Remplacer')),
+              onPressed: () => Navigator.pop(ctx, 'replace'),
+              child: const Text('Remplacer'),
+            ),
           ],
         ),
       );
@@ -131,12 +143,25 @@ class SettingsScreen extends StatelessWidget {
           const SectionTitle('Apparence'),
           SegmentedButton<ThemeMode>(
             segments: const [
-              ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode), label: Text('Sombre')),
-              ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode), label: Text('Clair')),
-              ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.phone_android), label: Text('Auto')),
+              ButtonSegment(
+                value: ThemeMode.dark,
+                icon: Icon(Icons.dark_mode),
+                label: Text('Sombre'),
+              ),
+              ButtonSegment(
+                value: ThemeMode.light,
+                icon: Icon(Icons.light_mode),
+                label: Text('Clair'),
+              ),
+              ButtonSegment(
+                value: ThemeMode.system,
+                icon: Icon(Icons.phone_android),
+                label: Text('Auto'),
+              ),
             ],
             selected: {s.themeMode},
-            onSelectionChanged: (v) => state.updateSettings(s.copyWith(themeMode: v.first)),
+            onSelectionChanged: (v) =>
+                state.updateSettings(s.copyWith(themeMode: v.first)),
           ),
           const SectionTitle('Séance'),
           Card(
@@ -149,7 +174,9 @@ class SettingsScreen extends StatelessWidget {
                   trailing: Text(fmtRest(s.defaultRestSeconds)),
                   onTap: () async {
                     final v = await pickRest(context, s.defaultRestSeconds);
-                    if (v != null) state.updateSettings(s.copyWith(defaultRestSeconds: v));
+                    if (v != null) {
+                      state.updateSettings(s.copyWith(defaultRestSeconds: v));
+                    }
                   },
                 ),
                 ListTile(
@@ -158,8 +185,12 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: const Text('Pour les nouveaux exercices'),
                   trailing: Text(fmtKg(s.defaultIncrement)),
                   onTap: () async {
-                    final v = await askNumber(context,
-                        title: 'Pas de charge', initial: s.defaultIncrement, suffix: 'kg');
+                    final v = await askNumber(
+                      context,
+                      title: 'Pas de charge',
+                      initial: s.defaultIncrement,
+                      suffix: 'kg',
+                    );
                     if (v != null && v > 0) {
                       state.updateSettings(s.copyWith(defaultIncrement: v));
                     }
@@ -170,27 +201,43 @@ class SettingsScreen extends StatelessWidget {
                   title: const Text('Lancer le repos automatiquement'),
                   subtitle: const Text('Dès qu’une série est validée'),
                   value: s.autoStartRest,
-                  onChanged: (v) => state.updateSettings(s.copyWith(autoStartRest: v)),
+                  onChanged: (v) =>
+                      state.updateSettings(s.copyWith(autoStartRest: v)),
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_active_outlined),
                   title: const Text('Notifications de repos'),
-                  subtitle: const Text('Compte à rebours sur l’écran verrouillé et alerte à la fin'),
+                  subtitle: const Text(
+                    'Compte à rebours sur l’écran verrouillé et alerte à la fin',
+                  ),
                   value: s.restNotification,
-                  onChanged: (v) => state.updateSettings(s.copyWith(restNotification: v)),
+                  onChanged: (v) =>
+                      state.updateSettings(s.copyWith(restNotification: v)),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.light_mode_outlined),
+                  title: const Text('Garder l’écran allumé'),
+                  subtitle: const Text('Pendant la séance en cours'),
+                  value: s.keepScreenOn,
+                  onChanged: (v) =>
+                      state.updateSettings(s.copyWith(keepScreenOn: v)),
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.vibration),
                   title: const Text('Vibrer à la fin du repos'),
                   value: s.vibrate,
-                  onChanged: (v) => state.updateSettings(s.copyWith(vibrate: v)),
+                  onChanged: (v) =>
+                      state.updateSettings(s.copyWith(vibrate: v)),
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.trending_up),
                   title: const Text('Proposer d’augmenter la charge'),
-                  subtitle: const Text('Si toutes les séries ont atteint l’objectif la dernière fois'),
+                  subtitle: const Text(
+                    'Si toutes les séries ont atteint l’objectif la dernière fois',
+                  ),
                   value: s.suggestProgress,
-                  onChanged: (v) => state.updateSettings(s.copyWith(suggestProgress: v)),
+                  onChanged: (v) =>
+                      state.updateSettings(s.copyWith(suggestProgress: v)),
                 ),
               ],
             ),
@@ -220,13 +267,17 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.watch_outlined),
                   title: const Text('Exporter pour Garmin Connect'),
-                  subtitle: const Text('Séances en fichiers .fit (activité musculation)'),
+                  subtitle: const Text(
+                    'Séances en fichiers .fit (activité musculation)',
+                  ),
                   onTap: () => _exportGarmin(context),
                 ),
                 ListTile(
                   leading: const Icon(Icons.sticky_note_2_outlined),
                   title: const Text('Importer une note Keep'),
-                  subtitle: const Text('Séances, exercices et charges depuis du texte'),
+                  subtitle: const Text(
+                    'Séances, exercices et charges depuis du texte',
+                  ),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const KeepImportScreen()),
@@ -254,7 +305,9 @@ class SettingsScreen extends StatelessWidget {
           Text(
             'Pense à exporter une sauvegarde de temps en temps (Drive, e-mail…) : '
             'désinstaller l’app efface ses données.',
-            style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
+            style: t.textTheme.bodySmall?.copyWith(
+              color: t.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),

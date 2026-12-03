@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../data/library.dart';
 import '../data/models.dart';
 import '../fit/garmin_export.dart';
 import '../format.dart';
@@ -18,7 +19,10 @@ class HomeScreen extends StatelessWidget {
   final ValueChanged<int> onOpenTab;
   const HomeScreen({super.key, required this.onOpenTab});
 
-  static Future<void> start(BuildContext context, {WorkoutTemplate? template}) async {
+  static Future<void> start(
+    BuildContext context, {
+    WorkoutTemplate? template,
+  }) async {
     final state = AppScope.read(context);
     if (state.active != null) {
       if (template != null && state.active!.templateId != template.id) {
@@ -55,8 +59,12 @@ class HomeScreen extends StatelessWidget {
                   child: Image.asset('assets/icon.png', width: 36, height: 36),
                 ),
                 const SizedBox(width: 10),
-                Text('Suivi Muscu',
-                    style: t.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+                Text(
+                  'Suivi Muscu',
+                  style: t.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),
@@ -127,6 +135,23 @@ class HomeScreen extends StatelessWidget {
                 state: state,
                 suggested: tpl.id == next?.id && state.active == null,
               ),
+            if (!state.templates.any((t) => t.name == streetWorkoutName))
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.park_outlined),
+                  title: const Text('Ajouter « Street workout »'),
+                  subtitle: const Text(
+                    'Tractions, dips, pompes, gainage… au poids du corps',
+                  ),
+                  trailing: const Icon(Icons.add_circle_outline),
+                  onTap: () async {
+                    await AppScope.read(context).addStreetWorkout();
+                    if (context.mounted) {
+                      toast(context, 'Séance « Street workout » ajoutée');
+                    }
+                  },
+                ),
+              ),
             const SizedBox(height: 4),
             OutlinedButton.icon(
               onPressed: () => start(context),
@@ -143,15 +168,19 @@ class HomeScreen extends StatelessWidget {
               ),
               Card(
                 child: ListTile(
-                  title: Text(lastWorkout.name,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: Text(
+                    lastWorkout.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                   subtitle: Text(
-                      '${_cap(fmtAgo(lastWorkout.start))} · ${fmtDuration(lastWorkout.duration)} · ${workoutDoneSets(lastWorkout)} séries'),
+                    '${_cap(fmtAgo(lastWorkout.start))} · ${fmtDuration(lastWorkout.duration)} · ${workoutDoneSets(lastWorkout)} séries',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => SummaryScreen(workoutId: lastWorkout.id!)),
+                      builder: (_) => SummaryScreen(workoutId: lastWorkout.id!),
+                    ),
                   ),
                 ),
               ),
@@ -174,9 +203,11 @@ class _ActiveCard extends StatelessWidget {
     final t = Theme.of(context);
     final done = workoutDoneSets(workout);
     return _Hero(
+      heroTag: 'workout-title',
       overline: 'SÉANCE EN COURS',
       title: workout.name,
-      subtitle: 'Depuis ${fmtDuration(workout.duration)} · $done série${done > 1 ? 's' : ''} validée${done > 1 ? 's' : ''}',
+      subtitle:
+          'Depuis ${fmtDuration(workout.duration)} · $done série${done > 1 ? 's' : ''} validée${done > 1 ? 's' : ''}',
       button: FilledButton.icon(
         style: FilledButton.styleFrom(
           backgroundColor: Colors.white,
@@ -184,8 +215,13 @@ class _ActiveCard extends StatelessWidget {
         ),
         onPressed: () => HomeScreen.start(context),
         icon: const Icon(Icons.play_arrow),
-        label: Text('Reprendre', style: t.textTheme.titleMedium?.copyWith(
-            color: Brand.red, fontWeight: FontWeight.w800)),
+        label: Text(
+          'Reprendre',
+          style: t.textTheme.titleMedium?.copyWith(
+            color: Brand.red,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ),
     );
   }
@@ -205,10 +241,11 @@ class _NextCard extends StatelessWidget {
     final names = tpl == null
         ? ''
         : tpl.items
-            .map((i) => state.exercise(i.exerciseId)?.name)
-            .whereType<String>()
-            .join(' · ');
+              .map((i) => state.exercise(i.exerciseId)?.name)
+              .whereType<String>()
+              .join(' · ');
     return _Hero(
+      heroTag: 'workout-title',
       overline: tpl == null ? 'PRÊT ?' : 'PROCHAINE SÉANCE',
       title: tpl?.name ?? 'Séance libre',
       subtitle: [
@@ -222,11 +259,11 @@ class _NextCard extends StatelessWidget {
         ),
         onPressed: () => HomeScreen.start(context, template: tpl),
         icon: const Icon(Icons.play_arrow),
-        label: Text('Démarrer',
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(color: Brand.red, fontWeight: FontWeight.w800)),
+        label: Text(
+          'Démarrer',
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: Brand.red, fontWeight: FontWeight.w800),
+        ),
       ),
     );
   }
@@ -240,8 +277,7 @@ class _WelcomeCard extends StatelessWidget {
     return _Hero(
       overline: 'BIENVENUE',
       title: 'On commence ?',
-      subtitle:
-          'Importe ta note Google Keep pour retrouver tes séances et tes charges, ou crée ta première séance type.',
+      subtitle: 'Importe ta note Google Keep pour retrouver tes séances et tes charges, ou crée ta première séance type.',
       button: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -281,7 +317,9 @@ class _Hero extends StatelessWidget {
   final String title;
   final String subtitle;
   final Widget button;
+  final String? heroTag;
   const _Hero({
+    this.heroTag,
     required this.overline,
     required this.title,
     required this.subtitle,
@@ -307,16 +345,34 @@ class _Hero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(overline,
-              style: const TextStyle(
-                  color: Colors.white70, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          Text(
+            overline,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text(title,
-              style: t.textTheme.headlineMedium
-                  ?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
+          Hero(
+            tag: heroTag ?? 'hero-$title',
+            child: Material(
+              type: MaterialType.transparency,
+              child: Text(
+                title,
+                style: t.textTheme.headlineMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
           if (subtitle.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(subtitle, style: const TextStyle(color: Colors.white, height: 1.35)),
+            Text(
+              subtitle,
+              style: const TextStyle(color: Colors.white, height: 1.35),
+            ),
           ],
           const SizedBox(height: 16),
           button,
@@ -341,7 +397,9 @@ class _TemplateTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final last = state.workouts.where((w) => w.templateId == template.id).firstOrNull;
+    final last = state.workouts
+        .where((w) => w.templateId == template.id)
+        .firstOrNull;
     final n = template.items.length;
     return Card(
       child: ListTile(
@@ -350,13 +408,21 @@ class _TemplateTile extends StatelessWidget {
           backgroundColor: suggested
               ? t.colorScheme.primary
               : t.colorScheme.surfaceContainerHighest,
-          foregroundColor: suggested ? t.colorScheme.onPrimary : t.colorScheme.onSurface,
-          child: Text(template.name.isEmpty ? '?' : template.name[0].toUpperCase(),
-              style: const TextStyle(fontWeight: FontWeight.w900)),
+          foregroundColor: suggested
+              ? t.colorScheme.onPrimary
+              : t.colorScheme.onSurface,
+          child: Text(
+            template.name.isEmpty ? '?' : template.name[0].toUpperCase(),
+            style: const TextStyle(fontWeight: FontWeight.w900),
+          ),
         ),
-        title: Text(template.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(
+          template.name,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
         subtitle: Text(
-            '$n exercice${n > 1 ? 's' : ''}${last == null ? '' : ' · ${fmtAgo(last.start)}'}'),
+          '$n exercice${n > 1 ? 's' : ''}${last == null ? '' : ' · ${fmtAgo(last.start)}'}',
+        ),
         onTap: () => HomeScreen.start(context, template: template),
         trailing: PopupMenuButton<String>(
           onSelected: (a) async {
@@ -366,7 +432,9 @@ class _TemplateTile extends StatelessWidget {
               case 'edit':
                 await Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => TemplateScreen(template: template)),
+                  MaterialPageRoute(
+                    builder: (_) => TemplateScreen(template: template),
+                  ),
                 );
               case 'garmin':
                 final byId = state.exerciseById;
@@ -375,13 +443,17 @@ class _TemplateTile extends StatelessWidget {
                   files: [
                     (
                       fitFileName('entrainement', null, template.name),
-                      buildWorkoutFit(template, byId, lastWeight: (id) {
-                        final last = state.lastFor(id);
-                        if (last == null) return null;
-                        return last.entry.doneSets
-                            .map((s) => s.weight)
-                            .reduce((a, b) => a > b ? a : b);
-                      }),
+                      buildWorkoutFit(
+                        template,
+                        byId,
+                        lastWeight: (id) {
+                          final last = state.lastFor(id);
+                          if (last == null) return null;
+                          return last.entry.doneSets
+                              .map((s) => s.weight)
+                              .reduce((a, b) => a > b ? a : b);
+                        },
+                      ),
                     ),
                   ],
                   mime: 'application/vnd.ant.fit',
@@ -401,8 +473,12 @@ class _TemplateTile extends StatelessWidget {
           itemBuilder: (_) => [
             const PopupMenuItem(value: 'start', child: Text('Démarrer')),
             const PopupMenuItem(value: 'edit', child: Text('Modifier')),
-            const PopupMenuItem(value: 'garmin', child: Text('Envoyer à la montre (.fit)')),
-            if (index > 0) const PopupMenuItem(value: 'up', child: Text('Monter')),
+            const PopupMenuItem(
+              value: 'garmin',
+              child: Text('Envoyer à la montre (.fit)'),
+            ),
+            if (index > 0)
+              const PopupMenuItem(value: 'up', child: Text('Monter')),
             if (index < state.templates.length - 1)
               const PopupMenuItem(value: 'down', child: Text('Descendre')),
           ],

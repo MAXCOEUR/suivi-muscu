@@ -29,8 +29,7 @@ class FitField {
 }
 
 /// Secondes depuis l'époque FIT (31/12/1989 00:00 UTC).
-int fitTime(DateTime d) =>
-    d.toUtc().millisecondsSinceEpoch ~/ 1000 - 631065600;
+int fitTime(DateTime d) => d.toUtc().millisecondsSinceEpoch ~/ 1000 - 631065600;
 
 /// Écrit un fichier FIT : en-tête, messages (définition + données), CRC.
 class FitWriter {
@@ -40,7 +39,8 @@ class FitWriter {
   /// Ajoute un message ; une définition est écrite si la structure du
   /// message local [local] change.
   void message(int global, List<FitField> fields, {int local = 0}) {
-    final sig = '$global:${fields.map((f) => '${f.num}/${f.type.id}/${f.size}').join(',')}';
+    final sig =
+        '$global:${fields.map((f) => '${f.num}/${f.type.id}/${f.size}').join(',')}';
     if (_defs[local] != sig) {
       _defs[local] = sig;
       _data.addByte(0x40 | local);

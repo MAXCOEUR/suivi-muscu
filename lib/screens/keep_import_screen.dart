@@ -23,7 +23,9 @@ class _KeepImportScreenState extends State<KeepImportScreen> {
   @override
   void initState() {
     super.initState();
-    _ctrl.addListener(() => setState(() => _parsed = parseKeepNote(_ctrl.text)));
+    _ctrl.addListener(
+      () => setState(() => _parsed = parseKeepNote(_ctrl.text)),
+    );
   }
 
   @override
@@ -46,8 +48,10 @@ class _KeepImportScreenState extends State<KeepImportScreen> {
     final state = AppScope.read(context);
     await state.importKeep(_parsed);
     if (!mounted) return;
-    toast(context,
-        '${_parsed.templates.length} séance(s) type et ${_parsed.exerciseCount} exercice(s) importés');
+    toast(
+      context,
+      '${_parsed.templates.length} séance(s) type et ${_parsed.exerciseCount} exercice(s) importés',
+    );
     Navigator.pop(context);
   }
 
@@ -85,7 +89,9 @@ class _KeepImportScreenState extends State<KeepImportScreen> {
             controller: _ctrl,
             maxLines: 10,
             minLines: 6,
-            decoration: const InputDecoration(hintText: 'Dos biceps\nLow row 35+2.5 x10 x4\n…'),
+            decoration: const InputDecoration(
+              hintText: 'Dos biceps\nLow row 35+2.5 x10 x4\n…',
+            ),
           ),
           if (_parsed.templates.isNotEmpty) ...[
             const SectionTitle('Aperçu'),
@@ -96,8 +102,12 @@ class _KeepImportScreenState extends State<KeepImportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tpl.name,
-                          style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(
+                        tpl.name,
+                        style: t.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                       const SizedBox(height: 6),
                       for (final e in tpl.exercises)
                         Padding(
@@ -108,7 +118,9 @@ class _KeepImportScreenState extends State<KeepImportScreen> {
                               Expanded(child: Text(e.name)),
                               Text(
                                 '${e.weight == 0 && e.loadType == LoadType.bodyweight ? 'PDC' : fmtKg(e.weight)} · ${e.reps.join('-')}',
-                                style: const TextStyle(fontWeight: FontWeight.w700),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ],
                           ),
@@ -127,15 +139,19 @@ class _KeepImportScreenState extends State<KeepImportScreen> {
           FilledButton.icon(
             onPressed: _parsed.templates.isEmpty || _busy ? null : _import,
             icon: const Icon(Icons.download_done),
-            label: Text(_parsed.templates.isEmpty
-                ? 'Rien à importer'
-                : 'Importer ${_parsed.templates.length} séance(s) type'),
+            label: Text(
+              _parsed.templates.isEmpty
+                  ? 'Rien à importer'
+                  : 'Importer ${_parsed.templates.length} séance(s) type',
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             'Une première séance sera ajoutée à l’historique avec ces charges, pour que l’app '
             'te les propose dès ta prochaine séance. Les exercices déjà existants (même nom) sont réutilisés.',
-            style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
+            style: t.textTheme.bodySmall?.copyWith(
+              color: t.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),

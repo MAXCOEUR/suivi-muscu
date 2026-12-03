@@ -7,20 +7,24 @@ import 'fit_writer.dart';
 const garminCategories = <int, String>{
   0: 'Développé couché',
   1: 'Mollets',
+  5: 'Core (L-sit…)',
   6: 'Crunch',
   7: 'Curl',
   8: 'Soulevé de terre',
   9: 'Écarté',
+  10: 'Pont fessier',
   14: 'Élévations latérales',
   15: 'Leg curl',
   16: 'Relevé de jambes',
   17: 'Fentes',
   19: 'Gainage',
+  20: 'Pliométrie (sauts)',
   21: 'Tractions / tirage vertical',
   22: 'Pompes',
   23: 'Rowing / tirage horizontal',
   24: 'Développé épaules',
   26: 'Shrug',
+  27: 'Sit-up',
   28: 'Squat / presse',
   30: 'Triceps / dips',
   29: 'Corps entier',
@@ -37,40 +41,143 @@ class GarminExercise {
 /// Correspondance par mots-clés (premier trouvé), du plus précis au plus
 /// général. Numéros issus du profil FIT 21.x.
 const _rules = <(List<String>, GarminExercise)>[
-  (['low row', 'tirage horizontal', 'tirage assis', 'seated row', 'rowing assis', 'rowing poulie'], GarminExercise(23, 18)),
+  // Poids du corps / street workout (avant les règles générales).
+  (['muscle-up', 'muscle up'], GarminExercise(14, 13)),
+  (
+    ['australien', 'australian', 'rowing inversé', 'inverted row'],
+    GarminExercise(23, 35),
+  ),
+  (['supination', 'chin-up', 'chin up', 'chinup'], GarminExercise(21, 39)),
+  (['prise neutre'], GarminExercise(21, 43)),
+  (['traction large', 'wide pull'], GarminExercise(21, 26)),
+  (['dips banc', 'dips sur banc', 'bench dip'], GarminExercise(30, 0)),
+  (['diamant', 'diamond'], GarminExercise(22, 15)),
+  (['pompe pike', 'pike push', 'pompes pike'], GarminExercise(22, 84)),
+  (
+    ['pompe déclinée', 'pompes déclinées', 'decline push'],
+    GarminExercise(22, 13),
+  ),
+  (
+    ['pompe inclinée', 'pompes inclinées', 'incline push'],
+    GarminExercise(22, 27),
+  ),
+  (
+    ['planche latérale', 'gainage latéral', 'side plank'],
+    GarminExercise(19, 66),
+  ),
+  (['mountain climber', 'grimpeur'], GarminExercise(19, 34)),
+  (['l-sit', 'l sit'], GarminExercise(5, 88)),
+  (['hollow'], GarminExercise(6, 24)),
+  (['chaise', 'wall sit'], GarminExercise(28, 20)),
+  (['pistol'], GarminExercise(28, 47)),
+  (['squat sauté', 'squats sautés', 'jump squat'], GarminExercise(20, 37)),
+  (['burpee'], GarminExercise(29, 0)),
+  (
+    ['relevé de genoux', 'releve de genoux', 'knee raise'],
+    GarminExercise(16, 0),
+  ),
+  (['fentes marchées', 'walking lunge'], GarminExercise(17, 78)),
+  (['pont fessier', 'glute bridge', 'hip thrust'], GarminExercise(10, 11)),
+  (['sit-up', 'sit up'], GarminExercise(27, 37)),
+  (['superman'], GarminExercise(13, 29)),
+  (['suspension', 'dead hang'], GarminExercise(21)),
+  (
+    [
+      'low row',
+      'tirage horizontal',
+      'tirage assis',
+      'seated row',
+      'rowing assis',
+      'rowing poulie',
+    ],
+    GarminExercise(23, 18),
+  ),
   (['rowing halt', 'dumbbell row', 'rowing un bras'], GarminExercise(23, 2)),
   (['rowing barre', 'barbell row', 'rowing'], GarminExercise(23, 45)),
-  (['traction vertical', 'tirage vertical', 'tirage poitrine', 'lat pull', 'pulldown', 'tirage nuque'], GarminExercise(21, 13)),
+  (
+    [
+      'traction vertical',
+      'tirage vertical',
+      'tirage poitrine',
+      'lat pull',
+      'pulldown',
+      'tirage nuque',
+    ],
+    GarminExercise(21, 13),
+  ),
   (['traction', 'pull up', 'pull-up', 'pullup'], GarminExercise(21, 38)),
-  (['chin'], GarminExercise(21, 39)),
   (['poignet', 'wrist'], GarminExercise(7, 5)),
   (['marteau', 'hammer'], GarminExercise(7, 16)),
   (['pupitre', 'preacher', 'larry'], GarminExercise(7, 19)),
-  (['curl poulie', 'cable curl', 'arm curl', 'curl machine'], GarminExercise(7, 8)),
+  (
+    ['curl poulie', 'cable curl', 'arm curl', 'curl machine'],
+    GarminExercise(7, 8),
+  ),
   (['curl barre', 'curl ez'], GarminExercise(7, 38)),
   (['leg curl', 'ischio'], GarminExercise(15, 0)),
   (['curl'], GarminExercise(7, 37)),
-  (['incliné smith', 'incline smith', 'incliné au smith'], GarminExercise(0, 10)),
+  (
+    ['incliné smith', 'incline smith', 'incliné au smith'],
+    GarminExercise(0, 10),
+  ),
   (['smith'], GarminExercise(0, 22)),
   (['développé incliné', 'developpe incline', 'incline'], GarminExercise(0, 8)),
   (['dips'], GarminExercise(30, 2)),
   (['corde', 'rope'], GarminExercise(30, 19)),
   (['barre au front', 'skull'], GarminExercise(30, 13)),
   (['triceps', 'pushdown', 'pressdown'], GarminExercise(30, 39)),
-  (['militaire', 'shoulder press', 'développé épaule', 'developpe epaule', 'overhead'], GarminExercise(24, 17)),
-  (['élévation latérale', 'elevation laterale', 'lateral raise', 'élévations latérales'], GarminExercise(14, 34)),
+  (
+    [
+      'militaire',
+      'shoulder press',
+      'développé épaule',
+      'developpe epaule',
+      'overhead',
+    ],
+    GarminExercise(24, 17),
+  ),
+  (
+    [
+      'élévation latérale',
+      'elevation laterale',
+      'lateral raise',
+      'élévations latérales',
+    ],
+    GarminExercise(14, 34),
+  ),
   (['oiseau', 'reverse fly'], GarminExercise(14, 3)),
-  (['élévation frontale', 'elevation frontale', 'front raise'], GarminExercise(14, 10)),
-  (['écarté poulie', 'ecarte poulie', 'vis-à-vis', 'vis a vis', 'crossover'], GarminExercise(9, 0)),
+  (
+    ['élévation frontale', 'elevation frontale', 'front raise'],
+    GarminExercise(14, 10),
+  ),
+  (
+    ['écarté poulie', 'ecarte poulie', 'vis-à-vis', 'vis a vis', 'crossover'],
+    GarminExercise(9, 0),
+  ),
   (['écarté', 'ecarte', 'butterfly', 'pec deck', 'fly'], GarminExercise(9, 2)),
-  (['chest press', "c'est press", 'presse pectorale', 'développé', 'developpe', 'couché', 'couche', 'bench'], GarminExercise(0, 1)),
+  (
+    [
+      'chest press',
+      "c'est press",
+      'presse pectorale',
+      'développé',
+      'developpe',
+      'couché',
+      'couche',
+      'bench',
+    ],
+    GarminExercise(0, 1),
+  ),
   (['presse', 'leg press'], GarminExercise(28, 0)),
   (['squat'], GarminExercise(28, 6)),
   (['fente', 'lunge'], GarminExercise(17, 21)),
   (['soulevé', 'souleve', 'deadlift'], GarminExercise(8, 0)),
   (['mollet', 'calf'], GarminExercise(1, 18)),
   (['shrug', 'haussement'], GarminExercise(26, 5)),
-  (['relevé de jambes', 'releve de jambes', 'leg raise'], GarminExercise(16, 1)),
+  (
+    ['relevé de jambes', 'releve de jambes', 'leg raise'],
+    GarminExercise(16, 1),
+  ),
   (['crunch', 'abdo'], GarminExercise(6, 83)),
   (['gainage', 'planche', 'plank'], GarminExercise(19, 43)),
   (['pompe', 'push up', 'push-up'], GarminExercise(22, 77)),
@@ -102,6 +209,38 @@ GarminExercise garminExerciseFor(Exercise ex) {
   final manual = ex.garminCategory;
   if (manual == null || manual == auto.category) return auto;
   return GarminExercise(manual);
+}
+
+/// Variante lestée / assistée / poids du corps du sous-type Garmin.
+int? _variantFor(GarminExercise g, Exercise ex, double weight) {
+  final n = g.name;
+  if (n == null) return null;
+  final key = (g.category, n);
+  if (weight > 0) {
+    return switch (key) {
+      (30, 2) => 40, // dips lestés
+      (21, 38) => 24, // tractions lestées
+      (21, 39) => 41,
+      (21, 43) => 45,
+      (21, 26) => 27,
+      (22, 77) => 40, // pompes lestées
+      (19, 43) => 117, // planche lestée
+      (19, 66) => 67,
+      (28, 47) => 48,
+      (5, 88) => 92,
+      (16, 1) => 2,
+      _ => n,
+    };
+  }
+  if (weight < 0) {
+    return switch (key) {
+      (21, 38) => 42, // tractions assistées (élastique)
+      (21, 39) => 2,
+      _ => n,
+    };
+  }
+  if (ex.isBodyweight && key == (28, 6)) return 100; // air squat
+  return n;
 }
 
 int? _weightField(double kg, int scale) =>
@@ -142,7 +281,11 @@ List<TimedSet> timeline(Workout w, Map<int, Exercise> exercises) {
   var prevEnd = w.start;
   for (final (i, (ex, s)) in ordered.indexed) {
     var end = real ? s.doneAt! : w.start.add(slot * (i + 1));
-    var start = end.subtract(_activeDuration(s.reps));
+    var start = end.subtract(
+      ex.timed
+          ? Duration(seconds: s.reps.clamp(1, 3600))
+          : _activeDuration(s.reps),
+    );
     if (start.isBefore(prevEnd)) start = prevEnd;
     if (!end.isAfter(start)) end = start.add(const Duration(seconds: 1));
     out.add(TimedSet(ex, s, start, end));
@@ -159,7 +302,10 @@ Uint8List buildActivityFit(Workout w, Map<int, Exercise> exercises) {
   var end = w.end ?? (sets.isEmpty ? start : sets.last.end);
   if (sets.isNotEmpty && sets.last.end.isAfter(end)) end = sets.last.end;
   final elapsedMs = end.difference(start).inMilliseconds;
-  final activeMs = sets.fold<int>(0, (t, s) => t + s.end.difference(s.start).inMilliseconds);
+  final activeMs = sets.fold<int>(
+    0,
+    (t, s) => t + s.end.difference(s.start).inMilliseconds,
+  );
 
   final f = FitWriter();
   // file_id
@@ -167,7 +313,11 @@ Uint8List buildActivityFit(Workout w, Map<int, Exercise> exercises) {
     FitField(0, FitType.enum_, 4), // activity
     FitField(1, FitType.uint16, 255), // development
     FitField(2, FitType.uint16, 0),
-    FitField(3, FitType.uint32z, (start.millisecondsSinceEpoch ~/ 1000) & 0x7FFFFFFF),
+    FitField(
+      3,
+      FitType.uint32z,
+      (start.millisecondsSinceEpoch ~/ 1000) & 0x7FFFFFFF,
+    ),
     FitField(4, FitType.uint32, fitTime(start)),
   ]);
   // event : début du chrono
@@ -195,13 +345,11 @@ Uint8List buildActivityFit(Workout w, Map<int, Exercise> exercises) {
       ], local: 2);
     }
     final g = garminExerciseFor(t.exercise);
-    var name = g.name;
-    // Dips lestés.
-    if (g.category == 30 && name == 2 && t.set.weight > 0) name = 40;
+    final name = _variantFor(g, t.exercise, t.set.weight);
     f.message(225, [
       FitField(254, FitType.uint32, fitTime(t.end)),
       FitField(0, FitType.uint32, t.end.difference(t.start).inMilliseconds),
-      FitField(3, FitType.uint16, t.set.reps),
+      FitField(3, FitType.uint16, t.exercise.timed ? null : t.set.reps),
       FitField(4, FitType.uint16, _weightField(t.set.weight, 16)),
       FitField(5, FitType.uint8, 1), // active
       FitField(6, FitType.uint32, fitTime(t.start)),
@@ -278,13 +426,18 @@ Uint8List buildWorkoutFit(
     final kg = lastWeight?.call(ex.id!);
     steps.add([
       FitField(0, FitType.string, ex.name, stringSize: 32),
-      FitField(1, FitType.enum_, 29), // reps
-      FitField(2, FitType.uint32, item.targetReps),
+      // Durée (ms) pour un exercice chronométré, sinon répétitions.
+      FitField(1, FitType.enum_, ex.timed ? 0 : 29),
+      FitField(
+        2,
+        FitType.uint32,
+        ex.timed ? item.targetReps * 1000 : item.targetReps,
+      ),
       FitField(3, FitType.enum_, 2), // open
       FitField(4, FitType.uint32, 0),
       FitField(7, FitType.enum_, 0), // active
       FitField(10, FitType.uint16, g.category),
-      FitField(11, FitType.uint16, g.name),
+      FitField(11, FitType.uint16, _variantFor(g, ex, kg ?? 0)),
       FitField(12, FitType.uint16, kg == null ? null : _weightField(kg, 100)),
       FitField(13, FitType.uint16, 1),
     ]);
@@ -321,7 +474,11 @@ Uint8List buildWorkoutFit(
     FitField(0, FitType.enum_, 5), // workout
     FitField(1, FitType.uint16, 255),
     FitField(2, FitType.uint16, 0),
-    FitField(3, FitType.uint32z, (created.millisecondsSinceEpoch ~/ 1000) & 0x7FFFFFFF),
+    FitField(
+      3,
+      FitType.uint32z,
+      (created.millisecondsSinceEpoch ~/ 1000) & 0x7FFFFFFF,
+    ),
     FitField(4, FitType.uint32, fitTime(created)),
   ]);
   f.message(26, [
@@ -349,6 +506,8 @@ String fitFileName(String prefix, DateTime? d, String name) {
       .replaceAll('ç', 'c')
       .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
-  final date = d == null ? '' : '${d.year}-${two(d.month)}-${two(d.day)}-${two(d.hour)}${two(d.minute)}-';
+  final date = d == null
+      ? ''
+      : '${d.year}-${two(d.month)}-${two(d.day)}-${two(d.hour)}${two(d.minute)}-';
   return '$prefix-$date${slug.isEmpty ? 'seance' : slug}.fit';
 }

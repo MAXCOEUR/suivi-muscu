@@ -20,7 +20,9 @@ class Notifier {
     tzdata.initializeTimeZones();
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher_foreground'),
+        android: AndroidInitializationSettings(
+          '@mipmap/ic_launcher_foreground',
+        ),
       ),
     );
     _ready = true;
@@ -31,8 +33,10 @@ class Notifier {
     _asked = true;
     try {
       await _init();
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       await android?.requestNotificationsPermission();
     } catch (e) {
       debugPrint('Permission notifications : $e');
@@ -71,7 +75,9 @@ class Notifier {
       await _plugin.show(
         id: _countdownId,
         title: 'Repos en cours',
-        body: next.isEmpty ? 'Prochaine série à la fin du compte à rebours' : 'Ensuite : $next',
+        body: next.isEmpty
+            ? 'Prochaine série à la fin du compte à rebours'
+            : 'Ensuite : $next',
         notificationDetails: details,
       );
     } catch (e) {
@@ -205,7 +211,10 @@ class RestTimer extends ChangeNotifier {
       _ticker = null;
       if (vibrate) {
         HapticFeedback.heavyImpact();
-        Future.delayed(const Duration(milliseconds: 300), HapticFeedback.heavyImpact);
+        Future.delayed(
+          const Duration(milliseconds: 300),
+          HapticFeedback.heavyImpact,
+        );
       }
       SystemSound.play(SystemSoundType.alert);
     }

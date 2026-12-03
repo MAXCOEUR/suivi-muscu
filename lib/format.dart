@@ -4,7 +4,10 @@ import 'data/models.dart';
 
 /// 37.5 → « 37,5 », 40.0 → « 40 ».
 String fmtNum(double v, {int maxDecimals = 2}) {
-  final f = NumberFormat.decimalPatternDigits(locale: 'fr_FR', decimalDigits: maxDecimals);
+  final f = NumberFormat.decimalPatternDigits(
+    locale: 'fr_FR',
+    decimalDigits: maxDecimals,
+  );
   var s = f.format(v);
   if (s.contains(',')) {
     s = s.replaceFirst(RegExp(r',?0+$'), '');
@@ -19,6 +22,17 @@ String fmtLoad(Exercise ex, double w) {
   if (!ex.isBodyweight) return fmtKg(w);
   if (w == 0) return 'PDC';
   return w > 0 ? 'PDC +${fmtKg(w)}' : 'PDC −${fmtKg(-w)}';
+}
+
+/// Reps d'une série, ou durée pour un exercice chronométré (« 45 s »).
+String fmtReps(Exercise ex, int reps) =>
+    ex.timed ? fmtRest(reps) : '$reps rep${reps > 1 ? 's' : ''}';
+
+/// « PDC +5 kg × 8 », « 40 kg × 10 », « 45 s », « PDC +5 kg · 45 s ».
+String fmtSet(Exercise ex, SetEntry s) {
+  if (!ex.timed) return '${fmtLoad(ex, s.weight)} × ${s.reps}';
+  if (ex.isBodyweight && s.weight == 0) return fmtRest(s.reps);
+  return '${fmtLoad(ex, s.weight)} · ${fmtRest(s.reps)}';
 }
 
 String fmtVolume(double v) {
@@ -54,9 +68,11 @@ String fmtTime(DateTime d) => DateFormat('HH:mm', 'fr_FR').format(d);
 /// « aujourd'hui », « hier », « il y a 3 jours », sinon la date.
 String fmtAgo(DateTime d, {DateTime? now}) {
   final n = now ?? DateTime.now();
-  final days = DateTime(n.year, n.month, n.day)
-      .difference(DateTime(d.year, d.month, d.day))
-      .inDays;
+  final days = DateTime(
+    n.year,
+    n.month,
+    n.day,
+  ).difference(DateTime(d.year, d.month, d.day)).inDays;
   if (days == 0) return "aujourd'hui";
   if (days == 1) return 'hier';
   if (days < 7) return 'il y a $days jours';
@@ -68,4 +84,5 @@ String fmtAgo(DateTime d, {DateTime? now}) {
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 /// Lit un nombre saisi (« 37,5 » ou « 37.5 »).
-double? parseNum(String s) => double.tryParse(s.trim().replaceAll(',', '.').replaceAll(' ', ''));
+double? parseNum(String s) =>
+    double.tryParse(s.trim().replaceAll(',', '.').replaceAll(' ', ''));

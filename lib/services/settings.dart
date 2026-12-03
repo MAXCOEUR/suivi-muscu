@@ -9,6 +9,7 @@ class Settings {
   final bool vibrate;
   final bool suggestProgress;
   final bool autoStartRest;
+  final bool keepScreenOn;
 
   const Settings({
     this.themeMode = ThemeMode.dark,
@@ -18,6 +19,7 @@ class Settings {
     this.vibrate = true,
     this.suggestProgress = true,
     this.autoStartRest = true,
+    this.keepScreenOn = true,
   });
 
   Settings copyWith({
@@ -28,16 +30,17 @@ class Settings {
     bool? vibrate,
     bool? suggestProgress,
     bool? autoStartRest,
-  }) =>
-      Settings(
-        themeMode: themeMode ?? this.themeMode,
-        defaultRestSeconds: defaultRestSeconds ?? this.defaultRestSeconds,
-        defaultIncrement: defaultIncrement ?? this.defaultIncrement,
-        restNotification: restNotification ?? this.restNotification,
-        vibrate: vibrate ?? this.vibrate,
-        suggestProgress: suggestProgress ?? this.suggestProgress,
-        autoStartRest: autoStartRest ?? this.autoStartRest,
-      );
+    bool? keepScreenOn,
+  }) => Settings(
+    themeMode: themeMode ?? this.themeMode,
+    defaultRestSeconds: defaultRestSeconds ?? this.defaultRestSeconds,
+    defaultIncrement: defaultIncrement ?? this.defaultIncrement,
+    restNotification: restNotification ?? this.restNotification,
+    vibrate: vibrate ?? this.vibrate,
+    suggestProgress: suggestProgress ?? this.suggestProgress,
+    autoStartRest: autoStartRest ?? this.autoStartRest,
+    keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+  );
 
   static Future<Settings> load() async {
     try {
@@ -53,6 +56,7 @@ class Settings {
         vibrate: p.getBool('vibrate') ?? true,
         suggestProgress: p.getBool('suggestProgress') ?? true,
         autoStartRest: p.getBool('autoStartRest') ?? true,
+        keepScreenOn: p.getBool('keepScreenOn') ?? true,
       );
     } catch (_) {
       return const Settings();
@@ -68,5 +72,6 @@ class Settings {
     await p.setBool('vibrate', vibrate);
     await p.setBool('suggestProgress', suggestProgress);
     await p.setBool('autoStartRest', autoStartRest);
+    await p.setBool('keepScreenOn', keepScreenOn);
   }
 }

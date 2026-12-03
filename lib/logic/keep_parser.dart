@@ -19,7 +19,8 @@ class ParsedExercise {
   int get sets => reps.length;
 
   /// Objectif de reps = le maximum noté (« 6-6-5-4 » → 6).
-  int get targetReps => reps.isEmpty ? 10 : reps.reduce((a, b) => a > b ? a : b);
+  int get targetReps =>
+      reps.isEmpty ? 10 : reps.reduce((a, b) => a > b ? a : b);
 }
 
 class ParsedTemplate {
@@ -35,8 +36,7 @@ class KeepParseResult {
   final List<String> ignored;
   const KeepParseResult(this.templates, this.ignored);
 
-  int get exerciseCount =>
-      templates.fold(0, (n, t) => n + t.exercises.length);
+  int get exerciseCount => templates.fold(0, (n, t) => n + t.exercises.length);
 }
 
 final _digit = RegExp(r'\d');
@@ -95,7 +95,11 @@ ParsedExercise? parseExerciseLine(String line) {
   final m = RegExp(r'^(.*?\D)\s+(\d.*)$').firstMatch(line.trim());
   if (m == null) return null;
   final name = _capitalize(m.group(1)!.trim());
-  var rest = m.group(2)!.toLowerCase().replaceAll(',', '.').replaceAll('×', 'x');
+  var rest = m
+      .group(2)!
+      .toLowerCase()
+      .replaceAll(',', '.')
+      .replaceAll('×', 'x');
   if (name.isEmpty) return null;
 
   final wm = _weightRe.firstMatch(rest);
@@ -110,13 +114,12 @@ ParsedExercise? parseExerciseLine(String line) {
   List<int> reps;
   final list = _repsListRe.firstMatch(rest);
   if (list != null) {
-    reps = list
-        .group(1)!
-        .split('-')
-        .map((s) => int.parse(s.trim()))
-        .toList();
+    reps = list.group(1)!.split('-').map((s) => int.parse(s.trim())).toList();
   } else {
-    final xs = _xNumberRe.allMatches(rest).map((m) => int.parse(m.group(1)!)).toList();
+    final xs = _xNumberRe
+        .allMatches(rest)
+        .map((m) => int.parse(m.group(1)!))
+        .toList();
     if (xs.isEmpty) return null;
     final r = xs[0];
     final sets = xs.length > 1 ? xs[1] : 1;
@@ -136,9 +139,25 @@ ParsedExercise? parseExerciseLine(String line) {
 
 LoadType guessLoadType(String name, double weight) {
   final n = name.toLowerCase();
-  if (n.contains('dips') || n.contains('pompe') || n.contains('pdc')) {
-    return LoadType.bodyweight;
-  }
+  const bodyweightWords = [
+    'dips',
+    'pompe',
+    'pdc',
+    'gainage',
+    'planche',
+    'chaise',
+    'burpee',
+    'muscle-up',
+    'muscle up',
+    'pistol',
+    'australien',
+    'l-sit',
+    'hollow',
+    'suspension',
+    'relevé de jambes',
+    'releve de jambes',
+  ];
+  if (bodyweightWords.any(n.contains)) return LoadType.bodyweight;
   if (weight == 0) return LoadType.bodyweight;
   if (n.contains('poulie') || n.contains('cable') || n.contains('câble')) {
     return LoadType.cable;
@@ -146,6 +165,24 @@ LoadType guessLoadType(String name, double weight) {
   if (n.contains('smith') || n.contains('barre')) return LoadType.barbell;
   if (n.contains('halt')) return LoadType.dumbbell;
   return LoadType.machine;
+}
+
+/// Exercices tenus dans le temps plutôt qu'en répétitions.
+bool guessTimed(String name) {
+  final n = name.toLowerCase();
+  return [
+    'planche',
+    'gainage',
+    'plank',
+    'chaise',
+    'hollow',
+    'l-sit',
+    'suspension',
+    'dead hang',
+    'maintien',
+    'isométrique',
+    'isometrique',
+  ].any(n.contains);
 }
 
 String guessMuscle(String name) {
@@ -157,7 +194,16 @@ String guessMuscle(String name) {
   if (has(['row', 'rowing', 'traction', 'tirage', 'pull', 'dos', 'lat'])) {
     return 'Dos';
   }
-  if (has(['press', 'couch', 'pec', 'chest', 'écarté', 'ecarte', 'butterfly', 'pompe'])) {
+  if (has([
+    'press',
+    'couch',
+    'pec',
+    'chest',
+    'écarté',
+    'ecarte',
+    'butterfly',
+    'pompe',
+  ])) {
     if (has(['épaule', 'epaule', 'militaire', 'shoulder'])) return 'Épaules';
     return 'Pectoraux';
   }

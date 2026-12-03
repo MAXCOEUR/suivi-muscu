@@ -16,15 +16,16 @@ class Brand {
 }
 
 ThemeData buildTheme(Brightness b) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: Brand.orange,
-    brightness: b,
-    dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-  ).copyWith(
-    primary: b == Brightness.dark ? Brand.orange : const Color(0xFFD9560A),
-    onPrimary: b == Brightness.dark ? Brand.onOrange : Colors.white,
-    surface: b == Brightness.dark ? const Color(0xFF111318) : null,
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: Brand.orange,
+        brightness: b,
+        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+      ).copyWith(
+        primary: b == Brightness.dark ? Brand.orange : const Color(0xFFD9560A),
+        onPrimary: b == Brightness.dark ? Brand.onOrange : Colors.white,
+        surface: b == Brightness.dark ? const Color(0xFF111318) : null,
+      );
   final radius = BorderRadius.circular(20);
   final base = ThemeData(colorScheme: scheme);
   return ThemeData(
@@ -58,13 +59,20 @@ ThemeData buildTheme(Brightness b) {
       style: FilledButton.styleFrom(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        textStyle: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: base.textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+        ),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: scheme.surfaceContainer,
       labelTextStyle: WidgetStateProperty.all(
-          base.textTheme.labelMedium?.copyWith(fontSize: 12, fontWeight: FontWeight.w600)),
+        base.textTheme.labelMedium?.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -72,5 +80,11 @@ ThemeData buildTheme(Brightness b) {
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    // Transitions Material 3 (avec retour prédictif d'Android 14+).
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+      },
+    ),
   );
 }

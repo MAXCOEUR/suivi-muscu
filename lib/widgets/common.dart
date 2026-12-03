@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,15 +60,22 @@ class StatTile extends StatelessWidget {
           children: [
             Icon(icon, size: 20, color: c),
             const SizedBox(height: 8),
-            Text(value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 2),
-            Text(label,
-                maxLines: 2,
-                style: t.textTheme.bodySmall
-                    ?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+            Text(
+              label,
+              maxLines: 2,
+              style: t.textTheme.bodySmall?.copyWith(
+                color: t.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
@@ -96,27 +105,28 @@ class NumberStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final size = dense ? 34.0 : 40.0;
+    final size = dense ? 42.0 : 48.0;
     Widget btn(IconData icon, VoidCallback f) => SizedBox(
-          width: size,
-          height: size,
-          child: IconButton(
-            padding: EdgeInsets.zero,
-            iconSize: 18,
-            style: IconButton.styleFrom(
-              backgroundColor: t.colorScheme.surfaceContainerHighest,
-            ),
-            onPressed: () {
-              HapticFeedback.selectionClick();
-              f();
-            },
-            icon: Icon(icon),
-          ),
-        );
+      width: size,
+      height: size,
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        style: IconButton.styleFrom(
+          backgroundColor: t.colorScheme.surfaceContainerHighest,
+        ),
+        onPressed: () {
+          HapticFeedback.selectionClick();
+          f();
+        },
+        icon: Icon(icon),
+      ),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         btn(Icons.remove, onMinus),
+        const SizedBox(width: 2),
         InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(8),
@@ -134,13 +144,15 @@ class NumberStepper extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(width: 2),
         btn(Icons.add, onPlus),
       ],
     );
   }
 }
 
-/// Boîte de dialogue de saisie d'un nombre. Renvoie null si annulé.
+/// Saisie d'un nombre avec un pavé numérique en feuille du bas : gros
+/// chiffres et raccourcis (−2,5 / +2,5 / +5…). Renvoie null si annulé.
 Future<double?> askNumber(
   BuildContext context, {
   required String title,
@@ -149,37 +161,223 @@ Future<double?> askNumber(
   bool decimal = true,
   bool allowNegative = false,
   String? helper,
-}) async {
-  final ctrl = TextEditingController(
-      text: initial == null ? '' : fmtNum(initial).replaceAll(' ', ''));
-  ctrl.selection = TextSelection(baseOffset: 0, extentOffset: ctrl.text.length);
-  return showDialog<double>(
+  List<double>? steps,
+  double? previous,
+  String previousLabel = 'Dernière fois',
+}) {
+  return showModalBottomSheet<double>(
     context: context,
-    builder: (ctx) {
-      void submit() {
-        final v = parseNum(ctrl.text);
-        if (v == null) return;
-        if (!allowNegative && v < 0) return;
-        Navigator.pop(ctx, decimal ? v : v.roundToDouble());
-      }
-
-      return AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          keyboardType: TextInputType.numberWithOptions(
-              decimal: decimal, signed: allowNegative),
-          decoration: InputDecoration(suffixText: suffix, helperText: helper),
-          onSubmitted: (_) => submit(),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-          FilledButton(onPressed: submit, child: const Text('OK')),
-        ],
-      );
-    },
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => NumberPad(
+      title: title,
+      initial: initial,
+      suffix: suffix,
+      decimal: decimal,
+      allowNegative: allowNegative,
+      helper: helper,
+      steps:
+          steps ?? (decimal ? const [-2.5, 2.5, 5, 10] : const [-1, 1, 2, 5]),
+      previous: previous,
+      previousLabel: previousLabel,
+    ),
   );
+}
+
+class NumberPad extends StatefulWidget {
+  final String title;
+  final double? initial;
+  final String? suffix;
+  final bool decimal;
+  final bool allowNegative;
+  final String? helper;
+  final List<double> steps;
+  final double? previous;
+  final String previousLabel;
+
+  const NumberPad({
+    super.key,
+    required this.title,
+    this.initial,
+    this.suffix,
+    this.decimal = true,
+    this.allowNegative = false,
+    this.helper,
+    this.steps = const [],
+    this.previous,
+    this.previousLabel = 'Dernière fois',
+  });
+
+  @override
+  State<NumberPad> createState() => _NumberPadState();
+}
+
+class _NumberPadState extends State<NumberPad> {
+  late String _text = widget.initial == null ? '' : _str(widget.initial!);
+
+  /// Vrai tant que l'utilisateur n'a rien tapé : le premier chiffre remplace
+  /// la valeur affichée.
+  bool _fresh = true;
+
+  String _str(double v) =>
+      fmtNum(v).replaceAll(' ', '').replaceAll('\u202f', '');
+
+  double? get _value => parseNum(_text);
+
+  void _key(String k) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_fresh) {
+        _text = '';
+        _fresh = false;
+      }
+      switch (k) {
+        case '⌫':
+          if (_text.isNotEmpty) _text = _text.substring(0, _text.length - 1);
+        case ',':
+          if (!_text.contains(',')) _text = _text.isEmpty ? '0,' : '$_text,';
+        case '±':
+          _text = _text.startsWith('-') ? _text.substring(1) : '-$_text';
+        default:
+          if (_text.replaceAll(RegExp(r'[^0-9]'), '').length < 5) _text += k;
+      }
+    });
+  }
+
+  void _add(double d) {
+    HapticFeedback.selectionClick();
+    var v = (_value ?? 0) + d;
+    if (!widget.allowNegative && v < 0) v = 0;
+    v = (v * 100).round() / 100;
+    setState(() {
+      _text = _str(v);
+      _fresh = true;
+    });
+  }
+
+  void _submit([double? v]) {
+    final value = v ?? _value;
+    if (value == null) return;
+    if (!widget.allowNegative && value < 0) return;
+    Navigator.pop(context, widget.decimal ? value : value.roundToDouble());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final keys = [
+      '1', '2', '3', //
+      '4', '5', '6',
+      '7', '8', '9',
+      widget.decimal ? ',' : (widget.allowNegative ? '±' : ''), '0', '⌫',
+    ];
+    Widget key(String k) => k.isEmpty
+        ? const SizedBox()
+        : Material(
+            color: t.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _key(k),
+              onLongPress: k == '⌫' ? () => setState(() => _text = '') : null,
+              child: Center(
+                child: k == '⌫'
+                    ? const Icon(Icons.backspace_outlined)
+                    : Text(
+                        k,
+                        style: t.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+              ),
+            ),
+          );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.title, style: t.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 120),
+                    style: t.textTheme.displayMedium!.copyWith(
+                      fontWeight: FontWeight.w900,
+                      color: _fresh
+                          ? t.colorScheme.onSurfaceVariant
+                          : t.colorScheme.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                    child: Text(_text.isEmpty ? '0' : _text),
+                  ),
+                ),
+                if (widget.suffix != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(widget.suffix!, style: t.textTheme.titleLarge),
+                  ),
+              ],
+            ),
+            if (widget.helper != null)
+              Text(widget.helper!, style: t.textTheme.bodySmall),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                for (final d in widget.steps)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () => _add(d),
+                        child: Text('${d > 0 ? '+' : '−'}${fmtNum(d.abs())}'),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (widget.previous != null) ...[
+              const SizedBox(height: 6),
+              TextButton.icon(
+                onPressed: () => _submit(widget.previous),
+                icon: const Icon(Icons.history, size: 18),
+                label: Text(
+                  '${widget.previousLabel} : ${fmtNum(widget.previous!)}'
+                  '${widget.suffix == null ? '' : ' ${widget.suffix}'}',
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 2.1,
+              children: [for (final k in keys) key(k)],
+            ),
+            const SizedBox(height: 10),
+            FilledButton(
+              onPressed: _value == null ? null : _submit,
+              child: const Text('Valider'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 Future<String?> askText(
@@ -203,10 +401,14 @@ Future<String?> askText(
         onSubmitted: maxLines == 1 ? (v) => Navigator.pop(ctx, v.trim()) : null,
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Annuler'),
+        ),
         FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('OK')),
+          onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+          child: const Text('OK'),
+        ),
       ],
     ),
   );
@@ -225,12 +427,16 @@ Future<bool> confirm(
       title: Text(title),
       content: message == null ? null : Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Annuler'),
+        ),
         FilledButton(
           style: destructive
               ? FilledButton.styleFrom(
                   backgroundColor: Theme.of(ctx).colorScheme.error,
-                  foregroundColor: Theme.of(ctx).colorScheme.onError)
+                  foregroundColor: Theme.of(ctx).colorScheme.onError,
+                )
               : null,
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(ok),
@@ -315,8 +521,10 @@ class DateLineChart extends StatelessWidget {
                   reservedSize: 44,
                   getTitlesWidget: (v, meta) {
                     if (v == meta.max || v == meta.min) return const SizedBox();
-                    return Text(fmtNum(v, maxDecimals: 1),
-                        style: t.textTheme.labelSmall);
+                    return Text(
+                      fmtNum(v, maxDecimals: 1),
+                      style: t.textTheme.labelSmall,
+                    );
                   },
                 ),
               ),
@@ -342,7 +550,10 @@ class DateLineChart extends StatelessWidget {
                   for (final s in spots)
                     LineTooltipItem(
                       '${format(s.y)}\n${fmtDayShort(t0.add(Duration(hours: (s.x * 24).round())))}',
-                      TextStyle(color: t.colorScheme.onInverseSurface, fontWeight: FontWeight.w600),
+                      TextStyle(
+                        color: t.colorScheme.onInverseSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                 ],
               ),
@@ -368,7 +579,10 @@ class DateLineChart extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [c.withValues(alpha: 0.30), c.withValues(alpha: 0.0)],
+                    colors: [
+                      c.withValues(alpha: 0.30),
+                      c.withValues(alpha: 0.0),
+                    ],
                   ),
                 ),
               ),
@@ -378,4 +592,121 @@ class DateLineChart extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Petite pluie de confettis jouée une fois à l'ouverture (bilan de séance).
+class Celebration extends StatefulWidget {
+  final Widget child;
+  final bool active;
+
+  /// Plus de confettis (record battu).
+  final bool intense;
+  const Celebration({
+    super.key,
+    required this.child,
+    this.active = true,
+    this.intense = false,
+  });
+
+  @override
+  State<Celebration> createState() => _CelebrationState();
+}
+
+class _CelebrationState extends State<Celebration>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  );
+  late final List<_Confetto> _bits;
+
+  @override
+  void initState() {
+    super.initState();
+    final rnd = math.Random(7);
+    _bits = List.generate(widget.intense ? 90 : 40, (_) => _Confetto(rnd));
+    if (widget.active) {
+      _c.forward();
+      if (widget.intense) HapticFeedback.heavyImpact();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.active) return widget.child;
+    return Stack(
+      children: [
+        widget.child,
+        IgnorePointer(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (_, _) => _c.isCompleted
+                ? const SizedBox()
+                : CustomPaint(
+                    size: Size.infinite,
+                    painter: _ConfettiPainter(_bits, _c.value),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Confetto {
+  final double x, speed, drift, size, spin, delay;
+  final Color color;
+  _Confetto(math.Random r)
+    : x = r.nextDouble(),
+      speed = 0.6 + r.nextDouble() * 0.6,
+      drift = (r.nextDouble() - 0.5) * 0.25,
+      size = 5 + r.nextDouble() * 6,
+      spin = r.nextDouble() * 12,
+      delay = r.nextDouble() * 0.25,
+      color = const [
+        Color(0xFFFF7A1A),
+        Color(0xFFE8452C),
+        Color(0xFFFACC15),
+        Color(0xFF22C55E),
+        Colors.white,
+      ][r.nextInt(5)];
+}
+
+class _ConfettiPainter extends CustomPainter {
+  final List<_Confetto> bits;
+  final double t;
+  _ConfettiPainter(this.bits, this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint();
+    for (final b in bits) {
+      final k = ((t - b.delay) / (1 - b.delay)).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final y = -20 + k * b.speed * size.height * 1.1;
+      final x = (b.x + b.drift * k) * size.width;
+      p.color = b.color.withValues(alpha: (1 - k * k).clamp(0.0, 1.0));
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(b.spin * k);
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: b.size,
+          height: b.size * 0.5,
+        ),
+        p,
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConfettiPainter old) => old.t != t;
 }

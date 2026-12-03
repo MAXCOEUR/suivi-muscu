@@ -15,8 +15,9 @@ class TemplateScreen extends StatefulWidget {
 }
 
 class _TemplateScreenState extends State<TemplateScreen> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.template?.name ?? '');
+  late final TextEditingController _name = TextEditingController(
+    text: widget.template?.name ?? '',
+  );
   late List<TemplateItem> _items = [...?widget.template?.items];
 
   @override
@@ -36,18 +37,20 @@ class _TemplateScreenState extends State<TemplateScreen> {
     );
     if (ex == null || !mounted) return;
     final last = AppScope.read(context).lastFor(ex.id!);
-    setState(() => _items = [
-          ..._items,
-          TemplateItem(
-            exerciseId: ex.id!,
-            targetSets: last?.entry.doneSets.length ?? 4,
-            targetReps: last == null
-                ? 10
-                : (last.entry.targetReps > 0
+    setState(
+      () => _items = [
+        ..._items,
+        TemplateItem(
+          exerciseId: ex.id!,
+          targetSets: last?.entry.doneSets.length ?? (ex.timed ? 3 : 4),
+          targetReps: last == null
+              ? (ex.timed ? 30 : 10)
+              : (last.entry.targetReps > 0
                     ? last.entry.targetReps
                     : last.entry.doneSets.first.reps),
-          ),
-        ]);
+        ),
+      ],
+    );
   }
 
   Future<void> _save() async {
@@ -57,7 +60,10 @@ class _TemplateScreenState extends State<TemplateScreen> {
       return;
     }
     await AppScope.read(context).saveTemplate(
-      (widget.template ?? WorkoutTemplate(name: name)).copyWith(name: name, items: _items),
+      (widget.template ?? WorkoutTemplate(name: name)).copyWith(
+        name: name,
+        items: _items,
+      ),
     );
     if (mounted) Navigator.pop(context);
   }
@@ -68,20 +74,25 @@ class _TemplateScreenState extends State<TemplateScreen> {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.template == null ? 'Nouvelle séance type' : 'Séance type'),
+        title: Text(
+          widget.template == null ? 'Nouvelle séance type' : 'Séance type',
+        ),
         actions: [
           if (widget.template != null)
             IconButton(
               tooltip: 'Supprimer',
               icon: const Icon(Icons.delete_outline),
               onPressed: () async {
-                final ok = await confirm(context,
-                    title: 'Supprimer « ${widget.template!.name} » ?',
-                    message: 'L’historique des séances est conservé.',
-                    ok: 'Supprimer',
-                    destructive: true);
+                final ok = await confirm(
+                  context,
+                  title: 'Supprimer « ${widget.template!.name} » ?',
+                  message: 'L’historique des séances est conservé.',
+                  ok: 'Supprimer',
+                  destructive: true,
+                );
                 if (!ok || !context.mounted) return;
-                await AppScope.read(context).deleteTemplate(widget.template!.id!);
+                await AppScope.read(context)
+                    .deleteTemplate(widget.template!.id!);
                 if (context.mounted) Navigator.pop(context);
               },
             ),
@@ -109,9 +120,12 @@ class _TemplateScreenState extends State<TemplateScreen> {
           if (_items.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text('Maintiens ⠿ pour réordonner · objectif séries × reps',
-                  style: t.textTheme.bodySmall
-                      ?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+              child: Text(
+                'Maintiens ⠿ pour réordonner · objectif séries × reps',
+                style: t.textTheme.bodySmall?.copyWith(
+                  color: t.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           Expanded(
             child: ReorderableListView.builder(
@@ -132,6 +146,8 @@ class _TemplateScreenState extends State<TemplateScreen> {
               itemBuilder: (context, i) {
                 final it = _items[i];
                 final ex = state.exercise(it.exerciseId);
+                final timed = ex?.timed ?? false;
+                final step = timed ? 5 : 1;
                 void set(TemplateItem n) => setState(() => _items[i] = n);
                 return Card(
                   key: ValueKey(it.exerciseId),
@@ -149,13 +165,18 @@ class _TemplateScreenState extends State<TemplateScreen> {
                               ),
                             ),
                             Expanded(
-                              child: Text(ex?.name ?? '?',
-                                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                              child: Text(
+                                ex?.name ?? '?',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                             IconButton(
                               tooltip: 'Retirer',
                               icon: const Icon(Icons.close, size: 20),
-                              onPressed: () => setState(() => _items.removeAt(i)),
+                              onPressed: () =>
+                                  setState(() => _items.removeAt(i)),
                             ),
                           ],
                         ),
@@ -165,15 +186,23 @@ class _TemplateScreenState extends State<TemplateScreen> {
                             NumberStepper(
                               dense: true,
                               display: '${it.targetSets}',
-                              onMinus: () => set(it.copyWith(
-                                  targetSets: (it.targetSets - 1).clamp(1, 20))),
-                              onPlus: () => set(it.copyWith(
-                                  targetSets: (it.targetSets + 1).clamp(1, 20))),
+                              onMinus: () => set(
+                                it.copyWith(
+                                  targetSets: (it.targetSets - 1).clamp(1, 20),
+                                ),
+                              ),
+                              onPlus: () => set(
+                                it.copyWith(
+                                  targetSets: (it.targetSets + 1).clamp(1, 20),
+                                ),
+                              ),
                               onTap: () async {
-                                final v = await askNumber(context,
-                                    title: 'Séries',
-                                    initial: it.targetSets.toDouble(),
-                                    decimal: false);
+                                final v = await askNumber(
+                                  context,
+                                  title: 'Séries',
+                                  initial: it.targetSets.toDouble(),
+                                  decimal: false,
+                                );
                                 if (v != null && v >= 1) {
                                   set(it.copyWith(targetSets: v.round()));
                                 }
@@ -186,23 +215,37 @@ class _TemplateScreenState extends State<TemplateScreen> {
                             NumberStepper(
                               dense: true,
                               display: '${it.targetReps}',
-                              onMinus: () => set(it.copyWith(
-                                  targetReps: (it.targetReps - 1).clamp(1, 100))),
-                              onPlus: () => set(it.copyWith(
-                                  targetReps: (it.targetReps + 1).clamp(1, 100))),
+                              onMinus: () => set(
+                                it.copyWith(
+                                  targetReps: (it.targetReps - step).clamp(
+                                    1,
+                                    3600,
+                                  ),
+                                ),
+                              ),
+                              onPlus: () => set(
+                                it.copyWith(
+                                  targetReps: (it.targetReps + step).clamp(
+                                    1,
+                                    3600,
+                                  ),
+                                ),
+                              ),
                               onTap: () async {
-                                final v = await askNumber(context,
-                                    title: 'Reps',
-                                    initial: it.targetReps.toDouble(),
-                                    decimal: false);
+                                final v = await askNumber(
+                                  context,
+                                  title: timed ? 'Durée (s)' : 'Reps',
+                                  initial: it.targetReps.toDouble(),
+                                  decimal: false,
+                                );
                                 if (v != null && v >= 1) {
                                   set(it.copyWith(targetReps: v.round()));
                                 }
                               },
                             ),
-                            const Padding(
-                              padding: EdgeInsets.only(left: 6),
-                              child: Text('reps'),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Text(timed ? 's' : 'reps'),
                             ),
                           ],
                         ),

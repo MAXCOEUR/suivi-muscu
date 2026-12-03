@@ -23,7 +23,10 @@ Future<void> exportFiles(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (help != null)
-            Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: help),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: help,
+            ),
           if (files.length == 1)
             ListTile(
               leading: const Icon(Icons.save_alt),
@@ -33,7 +36,11 @@ Future<void> exportFiles(
             ),
           ListTile(
             leading: const Icon(Icons.share),
-            title: Text(files.length == 1 ? 'Partager' : 'Partager les ${files.length} fichiers'),
+            title: Text(
+              files.length == 1
+                  ? 'Partager'
+                  : 'Partager les ${files.length} fichiers',
+            ),
             subtitle: const Text('Drive, e-mail, messagerie…'),
             onTap: () => Navigator.pop(ctx, 'share'),
           ),
@@ -53,11 +60,16 @@ Future<void> exportFiles(
       );
       if (uri != null && context.mounted) toast(context, 'Fichier enregistré');
     } else {
-      await SharePlus.instance.share(ShareParams(
-        files: [for (final (n, b) in files) XFile.fromData(b, name: n, mimeType: mime)],
-        fileNameOverrides: [for (final (n, _) in files) n],
-        subject: subject,
-      ));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            for (final (n, b) in files)
+              XFile.fromData(b, name: n, mimeType: mime),
+          ],
+          fileNameOverrides: [for (final (n, _) in files) n],
+          subject: subject,
+        ),
+      );
     }
   } catch (e) {
     if (context.mounted) toast(context, 'Export impossible : $e');

@@ -35,16 +35,19 @@ class Backup {
     }
     if (json is! Map || json['app'] != app) {
       throw const FormatException(
-          "Ce fichier n'est pas une sauvegarde de Suivi Muscu.");
+        "Ce fichier n'est pas une sauvegarde de Suivi Muscu.",
+      );
     }
     final v = json['format_version'];
     if (v is! int || v > formatVersion) {
       throw const FormatException(
-          'Sauvegarde créée par une version plus récente de l’app.');
+        'Sauvegarde créée par une version plus récente de l’app.',
+      );
     }
-    List<Map<String, Object?>> list(String key) => ((json as Map)[key] as List? ?? const [])
-        .map((e) => Map<String, Object?>.from(e as Map))
-        .toList();
+    List<Map<String, Object?>> list(String key) =>
+        ((json as Map)[key] as List? ?? const [])
+            .map((e) => Map<String, Object?>.from(e as Map))
+            .toList();
     try {
       return AppData(
         exercises: list('exercises').map(Exercise.fromMap).toList(),
@@ -61,7 +64,8 @@ class Backup {
   static String toCsv(AppData data) {
     final ex = {for (final e in data.exercises) e.id: e};
     final b = StringBuffer(
-        'date;heure;seance;exercice;groupe;serie;charge_kg;reps;echauffement;note_exercice\n');
+      'date;heure;seance;exercice;groupe;serie;charge_kg;reps;duree_s;echauffement;note_exercice\n',
+    );
     final workouts = data.workouts.where((w) => !w.inProgress).toList()
       ..sort((a, b) => a.start.compareTo(b.start));
     String q(String s) =>
@@ -76,18 +80,21 @@ class Backup {
         var n = 0;
         for (final s in we.sets.where((s) => s.done)) {
           n++;
-          b.writeln([
-            date,
-            time,
-            q(w.name),
-            q(e?.name ?? '?'),
-            q(e?.muscle ?? ''),
-            n,
-            s.weight.toString().replaceAll('.', ','),
-            s.reps,
-            s.warmup ? 'oui' : 'non',
-            q(we.note),
-          ].join(';'));
+          b.writeln(
+            [
+              date,
+              time,
+              q(w.name),
+              q(e?.name ?? '?'),
+              q(e?.muscle ?? ''),
+              n,
+              s.weight.toString().replaceAll('.', ','),
+              (e?.timed ?? false) ? '' : s.reps,
+              (e?.timed ?? false) ? s.reps : '',
+              s.warmup ? 'oui' : 'non',
+              q(we.note),
+            ].join(';'),
+          );
         }
       }
     }
@@ -110,40 +117,60 @@ class Backup {
         final key = p.name.toLowerCase();
         final id = byName[key] ??= () {
           final id = exercises.length + 1;
-          exercises.add(Exercise(
-            id: id,
-            name: p.name,
-            muscle: p.muscle,
-            loadType: p.loadType,
-          ));
+          exercises.add(
+            Exercise(
+              id: id,
+              name: p.name,
+              muscle: p.muscle,
+              loadType: p.loadType,
+            ),
+          );
           return id;
         }();
-        items.add(TemplateItem(
-          exerciseId: id,
-          targetSets: p.sets,
-          targetReps: p.targetReps,
-        ));
-        wex.add(WorkoutExercise(
-          exerciseId: id,
-          targetReps: p.targetReps,
-          sets: [
-            for (final r in p.reps) SetEntry(weight: p.weight, reps: r, done: true),
-          ],
-        ));
+        items.add(
+          TemplateItem(
+            exerciseId: id,
+            targetSets: p.sets,
+            targetReps: p.targetReps,
+          ),
+        );
+        wex.add(
+          WorkoutExercise(
+            exerciseId: id,
+            targetReps: p.targetReps,
+            sets: [
+              for (final r in p.reps)
+                SetEntry(weight: p.weight, reps: r, done: true),
+            ],
+          ),
+        );
       }
       tid++;
-      templates.add(WorkoutTemplate(id: tid, name: t.name, position: i, items: items));
+      templates.add(
+        WorkoutTemplate(id: tid, name: t.name, position: i, items: items),
+      );
       // Séances étalées d'un jour pour garder l'ordre des séances types.
-      final start = DateTime(date.year, date.month, date.day - parsed.templates.length + i, 18);
-      workouts.add(Workout(
-        templateId: tid,
-        name: t.name,
-        start: start,
-        end: start.add(const Duration(hours: 1)),
-        note: 'Importé depuis la note Keep',
-        exercises: wex,
-      ));
+      final start = DateTime(
+        date.year,
+        date.month,
+        date.day - parsed.templates.length + i,
+        18,
+      );
+      workouts.add(
+        Workout(
+          templateId: tid,
+          name: t.name,
+          start: start,
+          end: start.add(const Duration(hours: 1)),
+          note: 'Importé depuis la note Keep',
+          exercises: wex,
+        ),
+      );
     }
-    return AppData(exercises: exercises, templates: templates, workouts: workouts);
+    return AppData(
+      exercises: exercises,
+      templates: templates,
+      workouts: workouts,
+    );
   }
 }

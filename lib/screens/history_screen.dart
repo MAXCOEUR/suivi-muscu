@@ -58,18 +58,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
       for (final item in template?.items ?? const <TemplateItem>[])
         if (state.exercise(item.exerciseId) case final ex?)
           () {
-            final e = state.buildEntry(ex,
-                targetSets: item.targetSets, targetReps: item.targetReps);
-            return e.copyWith(sets: [for (final s in e.sets) s.copyWith(done: true)]);
+            final e = state.buildEntry(
+              ex,
+              targetSets: item.targetSets,
+              targetReps: item.targetReps,
+            );
+            return e.copyWith(
+              sets: [for (final s in e.sets) s.copyWith(done: true)],
+            );
           }(),
     ];
-    final w = await state.addPastWorkout(Workout(
-      templateId: template?.id,
-      name: template?.name ?? 'Séance libre',
-      start: start,
-      end: start.add(const Duration(hours: 1)),
-      exercises: entries,
-    ));
+    final w = await state.addPastWorkout(
+      Workout(
+        templateId: template?.id,
+        name: template?.name ?? 'Séance libre',
+        start: start,
+        end: start.add(const Duration(hours: 1)),
+        exercises: entries,
+      ),
+    );
     if (!mounted) return;
     Navigator.push(
       context,
@@ -89,14 +96,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final inMonth = state.workouts
         .where((w) => !w.start.isBefore(_month) && w.start.isBefore(monthEnd))
         .toList();
-    final shown = _day == null
-        ? inMonth
-        : (byDay[_day] ?? const <Workout>[]);
+    final shown = _day == null ? inMonth : (byDay[_day] ?? const <Workout>[]);
     final byId = state.exerciseById;
     final monthVolume = inMonth.fold<double>(
-        0,
-        (v, w) =>
-            v + workoutVolume(w, byId, bodyWeight: bodyWeightAt(state.bodyWeights, w.start)));
+      0,
+      (v, w) =>
+          v +
+          workoutVolume(
+            w,
+            byId,
+            bodyWeight: bodyWeightAt(state.bodyWeights, w.start),
+          ),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Historique')),
@@ -108,48 +119,66 @@ class _HistoryScreenState extends State<HistoryScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => setState(() {
-                          _month = DateTime(_month.year, _month.month - 1);
-                          _day = null;
-                        }),
-                        icon: const Icon(Icons.chevron_left),
+          GestureDetector(
+            onHorizontalDragEnd: (d) {
+              final v = d.primaryVelocity ?? 0;
+              if (v.abs() < 200) return;
+              setState(() {
+                _month = DateTime(_month.year, _month.month + (v < 0 ? 1 : -1));
+                _day = null;
+              });
+            },
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => setState(() {
+                            _month = DateTime(_month.year, _month.month - 1);
+                            _day = null;
+                          }),
+                          icon: const Icon(Icons.chevron_left),
+                        ),
+                        Expanded(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            child: Text(
+                              fmtMonth(_month),
+                              key: ValueKey(_month),
+                              textAlign: TextAlign.center,
+                              style: t.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => setState(() {
+                            _month = DateTime(_month.year, _month.month + 1);
+                            _day = null;
+                          }),
+                          icon: const Icon(Icons.chevron_right),
+                        ),
+                      ],
+                    ),
+                    _MonthGrid(
+                      month: _month,
+                      trained: byDay.keys.toSet(),
+                      selected: _day,
+                      onTap: (d) => setState(() => _day = _day == d ? null : d),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${inMonth.length} séance${inMonth.length > 1 ? 's' : ''} · volume ${fmtVolume(monthVolume)}',
+                      style: t.textTheme.bodySmall?.copyWith(
+                        color: t.colorScheme.onSurfaceVariant,
                       ),
-                      Expanded(
-                        child: Text(fmtMonth(_month),
-                            textAlign: TextAlign.center,
-                            style: t.textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w800)),
-                      ),
-                      IconButton(
-                        onPressed: () => setState(() {
-                          _month = DateTime(_month.year, _month.month + 1);
-                          _day = null;
-                        }),
-                        icon: const Icon(Icons.chevron_right),
-                      ),
-                    ],
-                  ),
-                  _MonthGrid(
-                    month: _month,
-                    trained: byDay.keys.toSet(),
-                    selected: _day,
-                    onTap: (d) => setState(() => _day = _day == d ? null : d),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${inMonth.length} séance${inMonth.length > 1 ? 's' : ''} · volume ${fmtVolume(monthVolume)}',
-                    style: t.textTheme.bodySmall
-                        ?.copyWith(color: t.colorScheme.onSurfaceVariant),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -165,14 +194,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
           if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
-              child: Text('Aucune séance',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: t.colorScheme.onSurfaceVariant)),
+              child: Text(
+                'Aucune séance',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: t.colorScheme.onSurfaceVariant),
+              ),
             ),
           for (final w in shown)
             Card(
               child: ListTile(
-                title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(
+                  w.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 subtitle: Text(
                   '${fmtDay(w.start)} · ${fmtDuration(w.duration)}\n'
                   '${w.exercises.map((we) => byId[we.exerciseId]?.name).whereType<String>().join(' · ')}',
@@ -184,15 +218,26 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('${workoutDoneSets(w)} séries',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(fmtVolume(workoutVolume(w, byId,
-                        bodyWeight: bodyWeightAt(state.bodyWeights, w.start)))),
+                    Text(
+                      '${workoutDoneSets(w)} séries',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      fmtVolume(
+                        workoutVolume(
+                          w,
+                          byId,
+                          bodyWeight: bodyWeightAt(state.bodyWeights, w.start),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => SummaryScreen(workoutId: w.id!)),
+                  MaterialPageRoute(
+                    builder: (_) => SummaryScreen(workoutId: w.id!),
+                  ),
                 ),
               ),
             ),
@@ -227,41 +272,47 @@ class _MonthGrid extends StatelessWidget {
     final cells = <Widget>[
       for (final l in labels)
         Center(
-          child: Text(l,
-              style: t.textTheme.labelSmall?.copyWith(
-                  color: t.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
+          child: Text(
+            l,
+            style: t.textTheme.labelSmall?.copyWith(
+              color: t.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
       for (var i = 0; i < offset; i++) const SizedBox(),
       for (var d = 1; d <= days; d++)
-        Builder(builder: (context) {
-          final date = DateTime(month.year, month.month, d);
-          final on = trained.contains(date);
-          final sel = selected == date;
-          return InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => onTap(date),
-            child: Container(
-              margin: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: on ? t.colorScheme.primary : null,
-                borderRadius: BorderRadius.circular(12),
-                border: sel
-                    ? Border.all(color: t.colorScheme.onSurface, width: 2)
-                    : date == todayD
-                        ? Border.all(color: t.colorScheme.primary, width: 1.5)
-                        : null,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                '$d',
-                style: TextStyle(
-                  fontWeight: on ? FontWeight.w900 : FontWeight.w500,
-                  color: on ? t.colorScheme.onPrimary : null,
+        Builder(
+          builder: (context) {
+            final date = DateTime(month.year, month.month, d);
+            final on = trained.contains(date);
+            final sel = selected == date;
+            return InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => onTap(date),
+              child: Container(
+                margin: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: on ? t.colorScheme.primary : null,
+                  borderRadius: BorderRadius.circular(12),
+                  border: sel
+                      ? Border.all(color: t.colorScheme.onSurface, width: 2)
+                      : date == todayD
+                      ? Border.all(color: t.colorScheme.primary, width: 1.5)
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$d',
+                  style: TextStyle(
+                    fontWeight: on ? FontWeight.w900 : FontWeight.w500,
+                    color: on ? t.colorScheme.onPrimary : null,
+                  ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          },
+        ),
     ];
     return GridView.count(
       crossAxisCount: 7,

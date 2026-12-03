@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'data/backup.dart';
+import 'data/library.dart';
 import 'data/models.dart';
 import 'data/repository.dart';
 import 'logic/keep_parser.dart';
@@ -18,8 +19,8 @@ class AppState extends ChangeNotifier {
     Future<Repository> Function()? openRepo,
     this.notifier,
     Settings? settings,
-  })  : _openRepo = openRepo ?? Repository.open,
-        _settings = settings; // ignore: prefer_initializing_formals
+  }) : _openRepo = openRepo ?? Repository.open,
+       _settings = settings; // ignore: prefer_initializing_formals
 
   Repository? _repo;
   bool loading = true;
@@ -74,11 +75,11 @@ class AppState extends ChangeNotifier {
   }
 
   AppData get data => AppData(
-        exercises: exercises,
-        templates: templates,
-        workouts: workouts,
-        bodyWeights: bodyWeights,
-      );
+    exercises: exercises,
+    templates: templates,
+    workouts: workouts,
+    bodyWeights: bodyWeights,
+  );
 
   void _applyTimerSettings() {
     restTimer
@@ -117,8 +118,11 @@ class AppState extends ChangeNotifier {
   Future<WorkoutTemplate> saveTemplate(WorkoutTemplate t) async {
     final pos = t.id == null
         ? (templates.isEmpty
-            ? 0
-            : templates.map((t) => t.position).reduce((a, b) => a > b ? a : b) + 1)
+              ? 0
+              : templates
+                        .map((t) => t.position)
+                        .reduce((a, b) => a > b ? a : b) +
+                    1)
         : t.position;
     final id = await _repo!.saveTemplate(t.copyWith(position: pos));
     await _reload();
@@ -133,9 +137,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> reorderTemplates(List<WorkoutTemplate> ordered) async {
-    templates = [
-      for (final (i, t) in ordered.indexed) t.copyWith(position: i),
-    ];
+    templates = [for (final (i, t) in ordered.indexed) t.copyWith(position: i)];
     notifyListeners();
     await _repo!.reorderTemplates([for (final t in ordered) t.id!]);
   }
@@ -154,9 +156,10 @@ class AppState extends ChangeNotifier {
 
   WorkoutExercise buildEntry(Exercise ex, {int? targetSets, int? targetReps}) {
     final last = lastFor(ex.id!);
-    final reps = targetReps ??
+    final reps =
+        targetReps ??
         (last == null || last.entry.targetReps <= 0
-            ? (last?.entry.doneSets.first.reps ?? 10)
+            ? (last?.entry.doneSets.first.reps ?? (ex.timed ? 30 : 10))
             : last.entry.targetReps);
     return WorkoutExercise(
       exerciseId: ex.id!,
@@ -178,8 +181,13 @@ class AppState extends ChangeNotifier {
     for (final item in template?.items ?? const <TemplateItem>[]) {
       final ex = byId[item.exerciseId];
       if (ex == null) continue;
-      entries.add(buildEntry(ex,
-          targetSets: item.targetSets, targetReps: item.targetReps));
+      entries.add(
+        buildEntry(
+          ex,
+          targetSets: item.targetSets,
+          targetReps: item.targetReps,
+        ),
+      );
     }
     final w = Workout(
       templateId: template?.id,
@@ -273,6 +281,40 @@ class AppState extends ChangeNotifier {
   Future<void> importBackup(AppData d, {required bool merge}) async {
     if (!merge) restTimer.stop();
     await _repo!.importData(d, merge: merge);
+    await _reload();
+    notifyListeners();
+  }
+
+  /// Ajoute la séance type « Street workout » et ses exercices (les
+  /// exercices déjà présents, même nom, sont réutilisés).
+  Future<void> addStreetWorkout() async {
+    final ids = <String, int>{};
+    final exercises = <Exercise>[];
+    for (final (i, e) in bodyweightLibrary.indexed) {
+      if (streetWorkoutItems.any((it) => it.$1 == e.name)) {
+        ids[e.name] = i + 1;
+        exercises.add(e.copyWith(id: i + 1));
+      }
+    }
+    await _repo!.importData(
+      AppData(
+        exercises: exercises,
+        templates: [
+          WorkoutTemplate(
+            name: streetWorkoutName,
+            items: [
+              for (final (name, sets, reps) in streetWorkoutItems)
+                TemplateItem(
+                  exerciseId: ids[name]!,
+                  targetSets: sets,
+                  targetReps: reps,
+                ),
+            ],
+          ),
+        ],
+      ),
+      merge: true,
+    );
     await _reload();
     notifyListeners();
   }

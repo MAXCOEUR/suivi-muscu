@@ -30,7 +30,18 @@ export / import pour sauvegarder.
 - **Progrès** : courbe par exercice (charge max, 1RM estimé, volume, reps
   max) et historique ; exercices archivables.
 - **Poids du corps** : courbe et mesures ; pour les dips / tractions, la charge
-  saisie est un lest (+) ou une assistance (−).
+  saisie est un lest (+) ou une assistance (−), et la progression propose
+  +1 rep (ou −2,5 kg d'assistance).
+- **Street workout** : bibliothèque d'exercices au poids du corps (tractions,
+  dips, pompes, rowing australien, pistol squat, gainage…) et séance type
+  « Street workout » prête à l'emploi.
+- **Exercices chronométrés** (gainage, chaise, L-sit, suspension…) : la
+  durée remplace les reps, chrono intégré par série (3 s pour se placer,
+  signal à l'objectif), progression +5 s, export .FIT en durée.
+- **Saisie rapide** : pavé numérique avec raccourcis et « Dernière fois »,
+  report de la charge sur les séries suivantes, série en cours mise en
+  avant, exercices terminés repliés, réordonnancement, annulation,
+  bandeau de séance en cours, écran gardé allumé.
 - **Accueil** : prochaine séance proposée (alternance des séances types),
   séances de la semaine, semaines d'affilée.
 - **Données** : sauvegarde JSON complète (enregistrer dans un fichier ou
@@ -50,6 +61,10 @@ export / import pour sauvegarder.
 | Accueil | Séance | Bilan | Progression |
 |---|---|---|---|
 | ![](tool/captures/1_accueil.png) | ![](tool/captures/2_seance.png) | ![](tool/captures/3_bilan.png) | ![](tool/captures/5_progression.png) |
+
+| Street workout | Chrono gainage | Bibliothèque |
+|---|---|---|
+| ![](tool/captures/10_street_workout.png) | ![](tool/captures/11_chrono_gainage.png) | ![](tool/captures/12_bibliotheque.png) |
 
 Régénérer : `flutter test tool/screenshots_test.dart --update-goldens`.
 

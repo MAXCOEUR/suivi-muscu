@@ -24,7 +24,7 @@ class Repository {
   final Database db;
   Repository._(this.db);
 
-  static const _version = 2;
+  static const _version = 3;
 
   static Future<Repository> open({
     DatabaseFactory? factory,
@@ -40,8 +40,15 @@ class Repository {
         onCreate: (db, _) => _create(db),
         onUpgrade: (db, from, _) async {
           if (from < 2) {
-            await db.execute('ALTER TABLE exercise ADD COLUMN garmin_category INTEGER');
+            await db.execute(
+              'ALTER TABLE exercise ADD COLUMN garmin_category INTEGER',
+            );
             await db.execute('ALTER TABLE workout_set ADD COLUMN done_at TEXT');
+          }
+          if (from < 3) {
+            await db.execute(
+              'ALTER TABLE exercise ADD COLUMN timed INTEGER NOT NULL DEFAULT 0',
+            );
           }
         },
       ),
@@ -61,7 +68,8 @@ class Repository {
         rest_seconds INTEGER NOT NULL DEFAULT 90,
         note TEXT NOT NULL DEFAULT '',
         archived INTEGER NOT NULL DEFAULT 0,
-        garmin_category INTEGER
+        garmin_category INTEGER,
+        timed INTEGER NOT NULL DEFAULT 0
       )''');
     b.execute('''
       CREATE TABLE template (
@@ -124,36 +132,50 @@ class Repository {
   // ---------------------------------------------------------------- lecture
 
   Future<AppData> loadAll() async {
-    final exercises = (await db.query('exercise', orderBy: 'name COLLATE NOCASE'))
-        .map(Exercise.fromMap)
-        .toList();
+    final exercises = (await db.query(
+      'exercise',
+      orderBy: 'name COLLATE NOCASE',
+    )).map(Exercise.fromMap).toList();
 
     final itemsByTemplate = <int, List<TemplateItem>>{};
     for (final r in await db.query('template_exercise', orderBy: 'position')) {
-      (itemsByTemplate[r['template_id'] as int] ??= []).add(TemplateItem.fromMap(r));
+      (itemsByTemplate[r['template_id'] as int] ??= []).add(
+        TemplateItem.fromMap(r),
+      );
     }
     final templates = (await db.query('template', orderBy: 'position, id'))
-        .map((r) => WorkoutTemplate.fromMap(r)
-            .copyWith(items: itemsByTemplate[r['id'] as int] ?? const []))
+        .map(
+          (r) =>
+              WorkoutTemplate.fromMap(r)
+                  .copyWith(items: itemsByTemplate[r['id'] as int] ?? const []),
+        )
         .toList();
 
     final setsByWe = <int, List<SetEntry>>{};
     for (final r in await db.query('workout_set', orderBy: 'position')) {
-      (setsByWe[r['workout_exercise_id'] as int] ??= []).add(SetEntry.fromMap(r));
+      (setsByWe[r['workout_exercise_id'] as int] ??= []).add(
+        SetEntry.fromMap(r),
+      );
     }
     final exByWorkout = <int, List<WorkoutExercise>>{};
     for (final r in await db.query('workout_exercise', orderBy: 'position')) {
-      (exByWorkout[r['workout_id'] as int] ??= []).add(WorkoutExercise.fromMap(r)
-          .copyWith(sets: setsByWe[r['id'] as int] ?? const []));
+      (exByWorkout[r['workout_id'] as int] ??= []).add(
+        WorkoutExercise.fromMap(r)
+            .copyWith(sets: setsByWe[r['id'] as int] ?? const []),
+      );
     }
     final workouts = (await db.query('workout', orderBy: 'start DESC'))
-        .map((r) => Workout.fromMap(r)
-            .copyWith(exercises: exByWorkout[r['id'] as int] ?? const []))
+        .map(
+          (r) =>
+              Workout.fromMap(r)
+                  .copyWith(exercises: exByWorkout[r['id'] as int] ?? const []),
+        )
         .toList();
 
-    final bodyWeights = (await db.query('body_weight', orderBy: 'date'))
-        .map(BodyWeight.fromMap)
-        .toList();
+    final bodyWeights = (await db.query(
+      'body_weight',
+      orderBy: 'date',
+    )).map(BodyWeight.fromMap).toList();
 
     return AppData(
       exercises: exercises,
@@ -186,7 +208,11 @@ class Repository {
         id = t.id!;
         await ex.update('template', map, where: 'id = ?', whereArgs: [id]);
       }
-      await ex.delete('template_exercise', where: 'template_id = ?', whereArgs: [id]);
+      await ex.delete(
+        'template_exercise',
+        where: 'template_id = ?',
+        whereArgs: [id],
+      );
       for (var i = 0; i < t.items.length; i++) {
         await ex.insert('template_exercise', {
           ...t.items[i].toMap(),
@@ -207,8 +233,12 @@ class Repository {
   Future<void> reorderTemplates(List<int> ids) async {
     await db.transaction((txn) async {
       for (var i = 0; i < ids.length; i++) {
-        await txn.update('template', {'position': i},
-            where: 'id = ?', whereArgs: [ids[i]]);
+        await txn.update(
+          'template',
+          {'position': i},
+          where: 'id = ?',
+          whereArgs: [ids[i]],
+        );
       }
     });
   }
@@ -225,7 +255,11 @@ class Repository {
       } else {
         id = w.id!;
         await ex.update('workout', map, where: 'id = ?', whereArgs: [id]);
-        await ex.delete('workout_exercise', where: 'workout_id = ?', whereArgs: [id]);
+        await ex.delete(
+          'workout_exercise',
+          where: 'workout_id = ?',
+          whereArgs: [id],
+        );
       }
       for (var i = 0; i < w.exercises.length; i++) {
         final we = w.exercises[i];
@@ -292,8 +326,8 @@ class Repository {
       final idMap = <int, int>{};
       for (final e in data.exercises) {
         final key = e.name.trim().toLowerCase();
-        final newId = existing[key] ??
-            await saveExercise(e.withoutId(), txn: txn);
+        final newId =
+            existing[key] ?? await saveExercise(e.withoutId(), txn: txn);
         existing[key] = newId;
         if (e.id != null) idMap[e.id!] = newId;
       }
@@ -301,9 +335,11 @@ class Repository {
 
       final templateIdMap = <int, int>{};
       var position = merge
-          ? ((await txn.rawQuery('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM template'))
-                  .first['p'] as num)
-              .toInt()
+          ? ((await txn.rawQuery(
+                      'SELECT COALESCE(MAX(position), -1) + 1 AS p FROM template',
+                    )).first['p']
+                    as num)
+                .toInt()
           : 0;
       for (final t in data.templates) {
         final newId = await saveTemplate(
@@ -311,7 +347,8 @@ class Repository {
             name: t.name,
             position: position++,
             items: [
-              for (final i in t.items) i.copyWith(exerciseId: mapId(i.exerciseId)),
+              for (final i in t.items)
+                i.copyWith(exerciseId: mapId(i.exerciseId)),
             ],
           ),
           txn: txn,
@@ -321,7 +358,9 @@ class Repository {
       for (final w in data.workouts) {
         await saveWorkout(
           Workout(
-            templateId: w.templateId == null ? null : templateIdMap[w.templateId!],
+            templateId: w.templateId == null
+                ? null
+                : templateIdMap[w.templateId!],
             name: w.name,
             start: w.start,
             end: w.end ?? w.start,
@@ -335,7 +374,10 @@ class Repository {
         );
       }
       for (final b in data.bodyWeights) {
-        await saveBodyWeight(BodyWeight(date: b.date, kg: b.kg), txn: txn);
+        await saveBodyWeight(
+          BodyWeight(date: b.date, kg: b.kg),
+          txn: txn,
+        );
       }
     });
   }
@@ -344,13 +386,14 @@ class Repository {
 extension on Exercise {
   /// copyWith ne sait pas remettre l'id à null : on reconstruit sans id.
   Exercise withoutId() => Exercise(
-        name: name,
-        muscle: muscle,
-        loadType: loadType,
-        increment: increment,
-        restSeconds: restSeconds,
-        note: note,
-        archived: archived,
-        garminCategory: garminCategory,
-      );
+    name: name,
+    muscle: muscle,
+    loadType: loadType,
+    increment: increment,
+    restSeconds: restSeconds,
+    note: note,
+    archived: archived,
+    garminCategory: garminCategory,
+    timed: timed,
+  );
 }

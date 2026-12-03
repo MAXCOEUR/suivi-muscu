@@ -72,11 +72,24 @@ Suggestion? suggestNext(Exercise ex, WorkoutExercise last, {int? targetReps}) {
   for (final s in sets) {
     counts[s.weight] = (counts[s.weight] ?? 0) + 1;
   }
-  final work = counts.entries.reduce((a, b) =>
-      b.value > a.value || (b.value == a.value && b.key > a.key) ? b : a).key;
+  final work = counts.entries
+      .reduce(
+        (a, b) =>
+            b.value > a.value || (b.value == a.value && b.key > a.key) ? b : a,
+      )
+      .key;
   final allHit = sets.every((s) => s.reps >= target) && sets.length >= 2;
   if (!allHit) {
     return Suggestion(weight: work, reps: target);
+  }
+  if (ex.timed) {
+    final step = target >= 60 ? 10 : 5;
+    return Suggestion(
+      weight: work,
+      reps: target + step,
+      progress: true,
+      reason: 'Objectif atteint : vise +$step s',
+    );
   }
   if (ex.isBodyweight && work == 0) {
     return Suggestion(
@@ -95,8 +108,9 @@ Suggestion? suggestNext(Exercise ex, WorkoutExercise last, {int? targetReps}) {
   );
 }
 
-String _fmt(double v) =>
-    v == v.roundToDouble() ? v.toInt().toString() : v.toString().replaceAll('.', ',');
+String _fmt(double v) => v == v.roundToDouble()
+    ? v.toInt().toString()
+    : v.toString().replaceAll('.', ',');
 
 /// Séries pré-remplies pour un exercice d'une nouvelle séance.
 List<SetEntry> prefillSets({
@@ -115,7 +129,10 @@ List<SetEntry> prefillSets({
       ? suggestNext(ex, last.entry, targetReps: targetReps)
       : null;
   if (sug != null && sug.progress) {
-    return List.generate(n, (_) => SetEntry(weight: sug.weight, reps: sug.reps));
+    return List.generate(
+      n,
+      (_) => SetEntry(weight: sug.weight, reps: sug.reps),
+    );
   }
   return List.generate(n, (i) {
     final p = prev[i < prev.length ? i : prev.length - 1];
@@ -127,7 +144,7 @@ List<SetEntry> prefillSets({
 String summarizeSets(Exercise ex, List<SetEntry> sets) {
   if (sets.isEmpty) return '—';
   final weights = sets.map((s) => s.weight).toSet();
-  final reps = sets.map((s) => s.reps).join('-');
+  final reps = sets.map((s) => s.reps).join('-') + (ex.timed ? ' s' : '');
   String w(double v) {
     if (ex.isBodyweight) {
       if (v == 0) return 'PDC';
@@ -136,8 +153,12 @@ String summarizeSets(Exercise ex, List<SetEntry> sets) {
     return '${_fmt(v)} kg';
   }
 
-  if (weights.length == 1) return '${w(weights.first)} · $reps';
-  return sets.map((s) => '${w(s.weight)}×${s.reps}').join(', ');
+  if (weights.length == 1) {
+    if (ex.timed && weights.first == 0) return reps;
+    return '${w(weights.first)} · $reps';
+  }
+  final unit = ex.timed ? ' s' : '';
+  return sets.map((s) => '${w(s.weight)}×${s.reps}$unit').join(', ');
 }
 
 /// Records personnels pour un exercice.
@@ -191,13 +212,15 @@ Records computeRecords(
       var vol = 0.0;
       for (final s in sets) {
         final eff = effectiveWeight(ex, s, bodyWeight);
-        vol += eff * s.reps;
-        if (maxW == null || s.weight > maxW || (s.weight == maxW && s.reps > (maxWReps ?? 0))) {
+        if (!ex.timed) vol += eff * s.reps;
+        if (maxW == null ||
+            s.weight > maxW ||
+            (s.weight == maxW && s.reps > (maxWReps ?? 0))) {
           maxW = s.weight;
           maxWReps = s.reps;
           dW = w.start;
         }
-        final e1 = estimate1RM(eff, s.reps);
+        final e1 = ex.timed ? 0.0 : estimate1RM(eff, s.reps);
         if (best1 == null || e1 > best1) {
           best1 = e1;
           d1 = w.start;
@@ -229,8 +252,17 @@ Records computeRecords(
 
 /// Vrai si cette série bat un record (charge max, 1RM estimé, ou reps pour le
 /// poids du corps sans lest) par rapport aux séances précédentes.
-bool isRecordSet(Exercise ex, SetEntry s, Records before, {double? bodyWeight}) {
+bool isRecordSet(
+  Exercise ex,
+  SetEntry s,
+  Records before, {
+  double? bodyWeight,
+}) {
   if (!s.done || s.warmup || s.reps <= 0 || before.isEmpty) return false;
+  if (ex.timed) {
+    return s.weight >= (before.maxWeight ?? 0) &&
+        s.reps > (before.maxReps ?? 0);
+  }
   if (ex.isBodyweight && s.weight <= 0) {
     return s.weight == 0 && s.reps > (before.maxReps ?? 0);
   }
@@ -275,20 +307,24 @@ List<ProgressPoint> progressSeries(
       for (final s in sets) {
         final eff = effectiveWeight(ex, s, bodyWeight);
         if (s.weight > top) top = s.weight;
-        final e1 = estimate1RM(eff, s.reps);
-        if (e1 > best) best = e1;
-        vol += eff * s.reps;
+        if (!ex.timed) {
+          final e1 = estimate1RM(eff, s.reps);
+          if (e1 > best) best = e1;
+          vol += eff * s.reps;
+        }
         reps += s.reps;
         if (s.reps > bestReps) bestReps = s.reps;
       }
-      pts.add(ProgressPoint(
-        date: w.start,
-        topWeight: top,
-        best1RM: best,
-        volume: vol,
-        totalReps: reps,
-        bestReps: bestReps,
-      ));
+      pts.add(
+        ProgressPoint(
+          date: w.start,
+          topWeight: top,
+          best1RM: best,
+          volume: vol,
+          totalReps: reps,
+          bestReps: bestReps,
+        ),
+      );
     }
   }
   pts.sort((a, b) => a.date.compareTo(b.date));
@@ -305,6 +341,7 @@ double workoutVolume(
   for (final we in w.exercises) {
     final ex = exercises[we.exerciseId];
     if (ex == null) continue;
+    if (ex.timed) continue;
     for (final s in we.doneSets) {
       v += effectiveWeight(ex, s, bodyWeight) * s.reps;
     }
@@ -352,7 +389,8 @@ WorkoutTemplate? nextTemplate(
   List<Workout> workouts,
 ) {
   if (templates.isEmpty) return null;
-  final sorted = [...templates]..sort((a, b) => a.position.compareTo(b.position));
+  final sorted = [...templates]
+    ..sort((a, b) => a.position.compareTo(b.position));
   for (final w in workouts) {
     if (w.inProgress || w.templateId == null) continue;
     final i = sorted.indexWhere((t) => t.id == w.templateId);

@@ -14,8 +14,10 @@ enum LoadType {
   final String label;
   const LoadType(this.label);
 
-  static LoadType byName(String? name) => LoadType.values
-      .firstWhere((t) => t.name == name, orElse: () => LoadType.machine);
+  static LoadType byName(String? name) => LoadType.values.firstWhere(
+    (t) => t.name == name,
+    orElse: () => LoadType.machine,
+  );
 }
 
 const muscleGroups = <String>[
@@ -47,6 +49,10 @@ class Exercise {
   /// Catégorie d'exercice Garmin (FIT) choisie à la main ; null = automatique.
   final int? garminCategory;
 
+  /// Exercice chronométré (gainage, chaise…) : le champ « reps » des séries
+  /// contient alors une durée en secondes.
+  final bool timed;
+
   const Exercise({
     this.id,
     required this.name,
@@ -57,6 +63,7 @@ class Exercise {
     this.note = '',
     this.archived = false,
     this.garminCategory,
+    this.timed = false,
   });
 
   bool get isBodyweight => loadType == LoadType.bodyweight;
@@ -72,44 +79,47 @@ class Exercise {
     bool? archived,
     int? garminCategory,
     bool clearGarminCategory = false,
-  }) =>
-      Exercise(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        muscle: muscle ?? this.muscle,
-        loadType: loadType ?? this.loadType,
-        increment: increment ?? this.increment,
-        restSeconds: restSeconds ?? this.restSeconds,
-        note: note ?? this.note,
-        archived: archived ?? this.archived,
-        garminCategory: clearGarminCategory
-            ? null
-            : (garminCategory ?? this.garminCategory),
-      );
+    bool? timed,
+  }) => Exercise(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    muscle: muscle ?? this.muscle,
+    loadType: loadType ?? this.loadType,
+    increment: increment ?? this.increment,
+    restSeconds: restSeconds ?? this.restSeconds,
+    note: note ?? this.note,
+    archived: archived ?? this.archived,
+    garminCategory: clearGarminCategory
+        ? null
+        : (garminCategory ?? this.garminCategory),
+    timed: timed ?? this.timed,
+  );
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'name': name,
-        'muscle': muscle,
-        'load_type': loadType.name,
-        'increment': increment,
-        'rest_seconds': restSeconds,
-        'note': note,
-        'archived': archived ? 1 : 0,
-        'garmin_category': garminCategory,
-      };
+    'id': id,
+    'name': name,
+    'muscle': muscle,
+    'load_type': loadType.name,
+    'increment': increment,
+    'rest_seconds': restSeconds,
+    'note': note,
+    'archived': archived ? 1 : 0,
+    'garmin_category': garminCategory,
+    'timed': timed ? 1 : 0,
+  };
 
   factory Exercise.fromMap(Map<String, Object?> m) => Exercise(
-        id: m['id'] as int?,
-        name: m['name'] as String,
-        muscle: (m['muscle'] as String?) ?? 'Autre',
-        loadType: LoadType.byName(m['load_type'] as String?),
-        increment: (m['increment'] as num?)?.toDouble() ?? 2.5,
-        restSeconds: (m['rest_seconds'] as num?)?.toInt() ?? 90,
-        note: (m['note'] as String?) ?? '',
-        archived: (m['archived'] == 1 || m['archived'] == true),
-        garminCategory: (m['garmin_category'] as num?)?.toInt(),
-      );
+    id: m['id'] as int?,
+    name: m['name'] as String,
+    muscle: (m['muscle'] as String?) ?? 'Autre',
+    loadType: LoadType.byName(m['load_type'] as String?),
+    increment: (m['increment'] as num?)?.toDouble() ?? 2.5,
+    restSeconds: (m['rest_seconds'] as num?)?.toInt() ?? 90,
+    note: (m['note'] as String?) ?? '',
+    archived: (m['archived'] == 1 || m['archived'] == true),
+    garminCategory: (m['garmin_category'] as num?)?.toInt(),
+    timed: m['timed'] == 1 || m['timed'] == true,
+  );
 }
 
 /// Exercice prévu dans une séance type, avec son objectif.
@@ -132,16 +142,16 @@ class TemplateItem {
       );
 
   Map<String, Object?> toMap() => {
-        'exercise_id': exerciseId,
-        'target_sets': targetSets,
-        'target_reps': targetReps,
-      };
+    'exercise_id': exerciseId,
+    'target_sets': targetSets,
+    'target_reps': targetReps,
+  };
 
   factory TemplateItem.fromMap(Map<String, Object?> m) => TemplateItem(
-        exerciseId: m['exercise_id'] as int,
-        targetSets: (m['target_sets'] as num?)?.toInt() ?? 4,
-        targetReps: (m['target_reps'] as num?)?.toInt() ?? 10,
-      );
+    exerciseId: m['exercise_id'] as int,
+    targetSets: (m['target_sets'] as num?)?.toInt() ?? 4,
+    targetReps: (m['target_reps'] as num?)?.toInt() ?? 10,
+  );
 }
 
 /// Séance type, par exemple « Dos biceps ».
@@ -163,29 +173,28 @@ class WorkoutTemplate {
     String? name,
     int? position,
     List<TemplateItem>? items,
-  }) =>
-      WorkoutTemplate(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        position: position ?? this.position,
-        items: items ?? this.items,
-      );
+  }) => WorkoutTemplate(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    position: position ?? this.position,
+    items: items ?? this.items,
+  );
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'name': name,
-        'position': position,
-        'items': items.map((i) => i.toMap()).toList(),
-      };
+    'id': id,
+    'name': name,
+    'position': position,
+    'items': items.map((i) => i.toMap()).toList(),
+  };
 
   factory WorkoutTemplate.fromMap(Map<String, Object?> m) => WorkoutTemplate(
-        id: m['id'] as int?,
-        name: m['name'] as String,
-        position: (m['position'] as num?)?.toInt() ?? 0,
-        items: ((m['items'] as List?) ?? const [])
-            .map((e) => TemplateItem.fromMap(Map<String, Object?>.from(e as Map)))
-            .toList(),
-      );
+    id: m['id'] as int?,
+    name: m['name'] as String,
+    position: (m['position'] as num?)?.toInt() ?? 0,
+    items: ((m['items'] as List?) ?? const [])
+        .map((e) => TemplateItem.fromMap(Map<String, Object?>.from(e as Map)))
+        .toList(),
+  );
 }
 
 /// Une série réalisée (ou prévue tant que [done] est faux).
@@ -218,30 +227,31 @@ class SetEntry {
     bool? warmup,
     DateTime? doneAt,
     bool clearDoneAt = false,
-  }) =>
-      SetEntry(
-        weight: weight ?? this.weight,
-        reps: reps ?? this.reps,
-        done: done ?? this.done,
-        warmup: warmup ?? this.warmup,
-        doneAt: clearDoneAt ? null : (doneAt ?? this.doneAt),
-      );
+  }) => SetEntry(
+    weight: weight ?? this.weight,
+    reps: reps ?? this.reps,
+    done: done ?? this.done,
+    warmup: warmup ?? this.warmup,
+    doneAt: clearDoneAt ? null : (doneAt ?? this.doneAt),
+  );
 
   Map<String, Object?> toMap() => {
-        'weight': weight,
-        'reps': reps,
-        'done': done ? 1 : 0,
-        'warmup': warmup ? 1 : 0,
-        'done_at': doneAt?.toIso8601String(),
-      };
+    'weight': weight,
+    'reps': reps,
+    'done': done ? 1 : 0,
+    'warmup': warmup ? 1 : 0,
+    'done_at': doneAt?.toIso8601String(),
+  };
 
   factory SetEntry.fromMap(Map<String, Object?> m) => SetEntry(
-        weight: (m['weight'] as num?)?.toDouble() ?? 0,
-        reps: (m['reps'] as num?)?.toInt() ?? 0,
-        done: m['done'] == 1 || m['done'] == true,
-        warmup: m['warmup'] == 1 || m['warmup'] == true,
-        doneAt: m['done_at'] == null ? null : DateTime.tryParse(m['done_at'] as String),
-      );
+    weight: (m['weight'] as num?)?.toDouble() ?? 0,
+    reps: (m['reps'] as num?)?.toInt() ?? 0,
+    done: m['done'] == 1 || m['done'] == true,
+    warmup: m['warmup'] == 1 || m['warmup'] == true,
+    doneAt: m['done_at'] == null
+        ? null
+        : DateTime.tryParse(m['done_at'] as String),
+  );
 }
 
 class WorkoutExercise {
@@ -268,29 +278,28 @@ class WorkoutExercise {
     String? note,
     int? targetReps,
     List<SetEntry>? sets,
-  }) =>
-      WorkoutExercise(
-        exerciseId: exerciseId ?? this.exerciseId,
-        note: note ?? this.note,
-        targetReps: targetReps ?? this.targetReps,
-        sets: sets ?? this.sets,
-      );
+  }) => WorkoutExercise(
+    exerciseId: exerciseId ?? this.exerciseId,
+    note: note ?? this.note,
+    targetReps: targetReps ?? this.targetReps,
+    sets: sets ?? this.sets,
+  );
 
   Map<String, Object?> toMap() => {
-        'exercise_id': exerciseId,
-        'note': note,
-        'target_reps': targetReps,
-        'sets': sets.map((s) => s.toMap()).toList(),
-      };
+    'exercise_id': exerciseId,
+    'note': note,
+    'target_reps': targetReps,
+    'sets': sets.map((s) => s.toMap()).toList(),
+  };
 
   factory WorkoutExercise.fromMap(Map<String, Object?> m) => WorkoutExercise(
-        exerciseId: m['exercise_id'] as int,
-        note: (m['note'] as String?) ?? '',
-        targetReps: (m['target_reps'] as num?)?.toInt() ?? 0,
-        sets: ((m['sets'] as List?) ?? const [])
-            .map((e) => SetEntry.fromMap(Map<String, Object?>.from(e as Map)))
-            .toList(),
-      );
+    exerciseId: m['exercise_id'] as int,
+    note: (m['note'] as String?) ?? '',
+    targetReps: (m['target_reps'] as num?)?.toInt() ?? 0,
+    sets: ((m['sets'] as List?) ?? const [])
+        .map((e) => SetEntry.fromMap(Map<String, Object?>.from(e as Map)))
+        .toList(),
+  );
 }
 
 /// Une séance réalisée. [end] est nul tant que la séance est en cours.
@@ -326,39 +335,39 @@ class Workout {
     bool clearEnd = false,
     String? note,
     List<WorkoutExercise>? exercises,
-  }) =>
-      Workout(
-        id: id ?? this.id,
-        templateId: templateId ?? this.templateId,
-        name: name ?? this.name,
-        start: start ?? this.start,
-        end: clearEnd ? null : (end ?? this.end),
-        note: note ?? this.note,
-        exercises: exercises ?? this.exercises,
-      );
+  }) => Workout(
+    id: id ?? this.id,
+    templateId: templateId ?? this.templateId,
+    name: name ?? this.name,
+    start: start ?? this.start,
+    end: clearEnd ? null : (end ?? this.end),
+    note: note ?? this.note,
+    exercises: exercises ?? this.exercises,
+  );
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'template_id': templateId,
-        'name': name,
-        'start': start.toIso8601String(),
-        'end': end?.toIso8601String(),
-        'note': note,
-        'exercises': exercises.map((e) => e.toMap()).toList(),
-      };
+    'id': id,
+    'template_id': templateId,
+    'name': name,
+    'start': start.toIso8601String(),
+    'end': end?.toIso8601String(),
+    'note': note,
+    'exercises': exercises.map((e) => e.toMap()).toList(),
+  };
 
   factory Workout.fromMap(Map<String, Object?> m) => Workout(
-        id: m['id'] as int?,
-        templateId: m['template_id'] as int?,
-        name: (m['name'] as String?) ?? 'Séance',
-        start: DateTime.parse(m['start'] as String),
-        end: m['end'] == null ? null : DateTime.parse(m['end'] as String),
-        note: (m['note'] as String?) ?? '',
-        exercises: ((m['exercises'] as List?) ?? const [])
-            .map((e) =>
-                WorkoutExercise.fromMap(Map<String, Object?>.from(e as Map)))
-            .toList(),
-      );
+    id: m['id'] as int?,
+    templateId: m['template_id'] as int?,
+    name: (m['name'] as String?) ?? 'Séance',
+    start: DateTime.parse(m['start'] as String),
+    end: m['end'] == null ? null : DateTime.parse(m['end'] as String),
+    note: (m['note'] as String?) ?? '',
+    exercises: ((m['exercises'] as List?) ?? const [])
+        .map(
+          (e) => WorkoutExercise.fromMap(Map<String, Object?>.from(e as Map)),
+        )
+        .toList(),
+  );
 }
 
 class BodyWeight {
@@ -369,14 +378,14 @@ class BodyWeight {
   const BodyWeight({this.id, required this.date, required this.kg});
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'date': date.toIso8601String(),
-        'kg': kg,
-      };
+    'id': id,
+    'date': date.toIso8601String(),
+    'kg': kg,
+  };
 
   factory BodyWeight.fromMap(Map<String, Object?> m) => BodyWeight(
-        id: m['id'] as int?,
-        date: DateTime.parse(m['date'] as String),
-        kg: (m['kg'] as num).toDouble(),
-      );
+    id: m['id'] as int?,
+    date: DateTime.parse(m['date'] as String),
+    kg: (m['kg'] as num).toDouble(),
+  );
 }
