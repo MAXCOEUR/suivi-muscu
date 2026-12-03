@@ -174,8 +174,8 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_active_outlined),
-                  title: const Text('Notification de fin de repos'),
-                  subtitle: const Text('Même écran éteint'),
+                  title: const Text('Notifications de repos'),
+                  subtitle: const Text('Compte à rebours sur l’écran verrouillé et alerte à la fin'),
                   value: s.restNotification,
                   onChanged: (v) => state.updateSettings(s.copyWith(restNotification: v)),
                 ),

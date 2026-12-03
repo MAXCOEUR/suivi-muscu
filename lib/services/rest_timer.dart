@@ -6,9 +6,11 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Notifications locales : fin du minuteur de repos.
+/// Notifications locales : compte à rebours du repos (visible sur l'écran
+/// verrouillé) et alerte de fin de repos.
 class Notifier {
   static const _restId = 1;
+  static const _countdownId = 2;
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
   bool _asked = false;
@@ -37,6 +39,46 @@ class Notifier {
     }
   }
 
+  /// Notification permanente avec compte à rebours (chronomètre Android,
+  /// qui défile tout seul même écran verrouillé), retirée à la fin du repos.
+  Future<void> showCountdown(DateTime end, String next) async {
+    try {
+      await _init();
+      final remaining = end.difference(DateTime.now()).inMilliseconds;
+      if (remaining <= 0) return;
+      final details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          'repos_en_cours',
+          'Repos en cours',
+          channelDescription:
+              'Compte à rebours du repos, visible sur l’écran verrouillé',
+          importance: Importance.defaultImportance,
+          priority: Priority.high,
+          playSound: false,
+          enableVibration: false,
+          onlyAlertOnce: true,
+          ongoing: true,
+          autoCancel: false,
+          visibility: NotificationVisibility.public,
+          category: AndroidNotificationCategory.progress,
+          showWhen: true,
+          when: end.millisecondsSinceEpoch,
+          usesChronometer: true,
+          chronometerCountDown: true,
+          timeoutAfter: remaining,
+        ),
+      );
+      await _plugin.show(
+        id: _countdownId,
+        title: 'Repos en cours',
+        body: next.isEmpty ? 'Prochaine série à la fin du compte à rebours' : 'Ensuite : $next',
+        notificationDetails: details,
+      );
+    } catch (e) {
+      debugPrint('Compte à rebours impossible : $e');
+    }
+  }
+
   Future<void> scheduleRestEnd(DateTime at, String body) async {
     try {
       await _init();
@@ -47,6 +89,7 @@ class Notifier {
           channelDescription: 'Prévient quand le temps de repos est écoulé',
           importance: Importance.high,
           priority: Priority.high,
+          visibility: NotificationVisibility.public,
           category: AndroidNotificationCategory.alarm,
           enableVibration: true,
           timeoutAfter: 60000,
@@ -80,6 +123,7 @@ class Notifier {
     if (!_ready) return;
     try {
       await _plugin.cancel(id: _restId);
+      await _plugin.cancel(id: _countdownId);
     } catch (_) {}
   }
 }
@@ -146,6 +190,7 @@ class RestTimer extends ChangeNotifier {
   void _schedule() {
     final e = _endAt;
     if (e == null || !notify) return;
+    notifier?.showCountdown(e, _label);
     notifier?.scheduleRestEnd(
       e,
       _label.isEmpty ? 'Série suivante !' : 'Série suivante : $_label',

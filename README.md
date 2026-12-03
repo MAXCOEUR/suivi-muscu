@@ -19,7 +19,8 @@ export / import pour sauvegarder.
   la dernière fois, la charge est proposée à +2,5 kg (ou +1 rep au poids du
   corps).
 - **Minuteur de repos** automatique après chaque série validée (durée par
-  exercice, −15 / +15 s, passer), vibration + notification même écran éteint.
+  exercice, −15 / +15 s, passer), compte à rebours visible sur l'écran
+  verrouillé (notification), vibration + alerte à la fin.
 - **Records personnels** (charge max, 1RM estimé, reps max, meilleur volume)
   et 🏆 sur la série qui bat un record pendant la séance.
 - **Bilan de fin de séance** : durée, séries, volume, comparaison avec la
