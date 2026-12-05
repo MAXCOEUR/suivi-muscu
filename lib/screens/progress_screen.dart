@@ -154,7 +154,7 @@ class _ExercisesTabState extends State<_ExercisesTab> {
         child: const Icon(Icons.add),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 100 + bottomInset(context)),
         children: [
           if (state.exercises.length > 3) ...[
             TextField(
@@ -301,7 +301,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 32 + bottomInset(context)),
         children: [
           Text(
             '${e.muscle} · ${e.loadType.label} · repos ${fmtRest(e.restSeconds)}',
@@ -468,7 +468,7 @@ class _BodyWeightTab extends StatelessWidget {
         label: const Text('Ajouter'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 100 + bottomInset(context)),
         children: [
           Row(
             children: [

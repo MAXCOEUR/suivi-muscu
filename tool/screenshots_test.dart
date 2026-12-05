@@ -120,6 +120,11 @@ void main() {
     final state = (await tester.runAsync(_demoState))!;
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
+    // Barre d'état et barre de navigation à 3 boutons, comme sur le
+    // téléphone : rien d'interactif ne doit se retrouver dessous.
+    const insets = FakeViewPadding(top: 24 * 2.625, bottom: 48 * 2.625);
+    tester.view.padding = insets;
+    tester.view.viewPadding = insets;
     addTearDown(tester.view.reset);
 
     Future<void> shot(

@@ -149,7 +149,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset(context)),
         children: [
           TextField(
             controller: _name,
@@ -420,7 +420,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: EdgeInsets.only(bottom: 24 + bottomInset(context)),
               children: [
                 if (!exact)
                   ListTile(

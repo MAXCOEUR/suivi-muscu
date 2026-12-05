@@ -61,7 +61,7 @@ class _KeepImportScreenState extends State<KeepImportScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Importer une note')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 32 + bottomInset(context)),
         children: [
           Text(
             'Copie ta note Keep et colle-la ici. Une ligne sans chiffre = une séance type, '

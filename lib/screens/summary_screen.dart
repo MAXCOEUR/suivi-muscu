@@ -141,7 +141,7 @@ class SummaryScreen extends StatelessWidget {
         active: justFinished,
         intense: records.isNotEmpty,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 32 + bottomInset(context)),
           children: [
             Container(
               padding: const EdgeInsets.all(20),

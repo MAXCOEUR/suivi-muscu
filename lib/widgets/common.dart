@@ -710,3 +710,9 @@ class _ConfettiPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ConfettiPainter old) => old.t != t;
 }
+
+/// Hauteur de la zone système en bas (barre de navigation ou geste), à
+/// ajouter au bas des listes pour que le dernier élément reste accessible.
+/// Vaut 0 quand le Scaffold a déjà une barre du bas qui la gère.
+double bottomInset(BuildContext context) =>
+    MediaQuery.paddingOf(context).bottom;

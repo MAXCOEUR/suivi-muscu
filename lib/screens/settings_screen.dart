@@ -138,7 +138,7 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 32 + bottomInset(context)),
         children: [
           const SectionTitle('Apparence'),
           SegmentedButton<ThemeMode>(

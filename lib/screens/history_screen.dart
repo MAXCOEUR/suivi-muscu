@@ -117,7 +117,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         label: const Text('Séance oubliée'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 100 + bottomInset(context)),
         children: [
           GestureDetector(
             onHorizontalDragEnd: (d) {

@@ -129,7 +129,12 @@ class _TemplateScreenState extends State<TemplateScreen> {
             ),
           Expanded(
             child: ReorderableListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 120),
+              padding: EdgeInsets.fromLTRB(
+                12,
+                8,
+                12,
+                120 + bottomInset(context),
+              ),
               itemCount: _items.length,
               onReorderItem: (a, b) => setState(() {
                 final it = _items.removeAt(a);

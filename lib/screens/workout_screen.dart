@@ -313,7 +313,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ],
       ),
       body: ReorderableListView.builder(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 140),
+        padding: EdgeInsets.fromLTRB(12, 4, 12, 140 + bottomInset(context)),
         buildDefaultDragHandles: false,
         itemCount: w.exercises.length,
         onReorderItem: (a, b) {
