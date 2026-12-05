@@ -32,6 +32,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// Exercices terminés que l'utilisateur a rouverts.
   final _expanded = <int>{};
 
+  /// Une clé stable par exercice (une GlobalObjectKey construite à chaque
+  /// build sur une nouvelle chaîne recréait la carte à chaque modification).
+  final _keys = <int, GlobalKey>{};
+  GlobalKey _keyFor(int exerciseId) => _keys[exerciseId] ??= GlobalKey();
+
   bool get _live => widget.workoutId == null;
 
   @override
@@ -105,7 +110,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   void _scrollTo(int exerciseId) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = GlobalObjectKey('ex-$exerciseId').currentContext;
+      final ctx = _keyFor(exerciseId).currentContext;
       if (ctx != null && ctx.mounted) {
         Scrollable.ensureVisible(
           ctx,
@@ -340,7 +345,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         itemBuilder: (context, i) {
           final we = w.exercises[i];
           final ex = state.exercise(we.exerciseId);
-          final key = GlobalObjectKey('ex-${we.exerciseId}');
+          final key = _keyFor(we.exerciseId);
           if (ex == null) return SizedBox(key: key);
           final allDone = we.sets.isNotEmpty && we.sets.every((s) => s.done);
           return ExerciseCard(
@@ -567,7 +572,6 @@ class ExerciseCard extends StatelessWidget {
             ? s.copyWith(done: true, doneAt: live ? DateTime.now() : null)
             : s.copyWith(done: false, clearDoneAt: true),
       );
-      if (!context.mounted) return;
       if (nowDone) {
         HapticFeedback.mediumImpact();
         if (live && state.settings.autoStartRest) {
