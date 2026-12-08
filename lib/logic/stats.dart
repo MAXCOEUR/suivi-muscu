@@ -88,7 +88,7 @@ Suggestion? suggestNext(Exercise ex, WorkoutExercise last, {int? targetReps}) {
       weight: work,
       reps: target + step,
       progress: true,
-      reason: 'Objectif atteint : vise +$step s',
+      reason: 'Objectif atteint : tu peux viser +$step s',
     );
   }
   if (ex.isBodyweight && work == 0) {
@@ -96,7 +96,7 @@ Suggestion? suggestNext(Exercise ex, WorkoutExercise last, {int? targetReps}) {
       weight: 0,
       reps: target + 1,
       progress: true,
-      reason: 'Objectif atteint : vise +1 rep',
+      reason: 'Objectif atteint : tu peux viser +1 rep',
     );
   }
   final inc = ex.increment > 0 ? ex.increment : 2.5;
@@ -104,7 +104,8 @@ Suggestion? suggestNext(Exercise ex, WorkoutExercise last, {int? targetReps}) {
     weight: work + inc,
     reps: target,
     progress: true,
-    reason: 'Objectif atteint la dernière fois : +${_fmt(inc)} kg',
+    reason:
+        'Objectif atteint la dernière fois : tu peux tenter +${_fmt(inc)} kg',
   );
 }
 

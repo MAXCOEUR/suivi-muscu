@@ -40,8 +40,9 @@ void main() {
     expect(s.active, isNotNull);
     final lowRow = w.exercises.first;
     expect(lowRow.sets.length, 4);
-    // 37,5 × 10 réussi 4 fois → +2,5 kg proposé.
-    expect(lowRow.sets.first.weight, 40);
+    // La charge de la dernière fois est reprise telle quelle (37,5 kg),
+    // sans augmentation automatique.
+    expect(lowRow.sets.first.weight, 37.5);
     expect(lowRow.sets.first.done, isFalse);
 
     // Valide 2 séries puis termine : les séries non validées sont retirées.

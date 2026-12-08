@@ -231,9 +231,9 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.trending_up),
-                  title: const Text('Proposer d’augmenter la charge'),
+                  title: const Text('Conseil de progression'),
                   subtitle: const Text(
-                    'Si toutes les séries ont atteint l’objectif la dernière fois',
+                    'Affiche « +2,5 kg » quand l’objectif a été atteint la dernière fois. La charge reste celle d’avant.',
                   ),
                   value: s.suggestProgress,
                   onChanged: (v) =>

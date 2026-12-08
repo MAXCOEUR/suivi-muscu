@@ -169,7 +169,9 @@ class AppState extends ChangeNotifier {
         targetSets: targetSets ?? (last?.entry.doneSets.length ?? 3),
         targetReps: reps,
         last: last,
-        applySuggestion: settings.suggestProgress,
+        // La charge n'augmente jamais toute seule : on reprend celle de la
+        // dernière fois. La suggestion reste un simple conseil affiché.
+        applySuggestion: false,
       ),
     );
   }
