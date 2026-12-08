@@ -12,6 +12,9 @@ pluginManagement {
 
     repositories {
         google()
+        // Miroir Google de Maven Central : évite les refus « 429 Too Many
+        // Requests » de repo.maven.apache.org sur les serveurs GitHub.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }

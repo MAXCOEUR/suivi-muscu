@@ -18,6 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - uses: subosito/flutter-action@v2
         with:
@@ -47,7 +48,15 @@ jobs:
           PROPS
 
       - name: Build APK
-        run: flutter build apk --release --build-number=${{ github.run_number }}
+        # Jusqu'à 3 essais : les dépôts Maven refusent parfois les
+        # téléchargements (erreur réseau passagère ou 429).
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release --build-number=${{ github.run_number }} && exit 0
+            echo "Échec de la compilation (essai $i), nouvel essai dans 60 s"
+            sleep 60
+          done
+          exit 1
 
       - name: Vérifier la signature
         run: |
